@@ -1,0 +1,13 @@
+{
+  "name": "kontraptzia-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playable prototype of Kontraptzia, a modern contraption-puzzle game",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/test-levels.js"
+  },
+  "dependencies": {
+    "matter-js": "0.19.0"
+  }
+}

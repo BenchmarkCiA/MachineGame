@@ -1,0 +1,54 @@
+# Roadmap
+
+Work phase by phase. Each phase ends with every test green, the game deployed, and a short Hebrew summary for the owner telling them what to try.
+
+## Phase 0: GitHub (owner + Claude Code, about 30 minutes)
+- [ ] Create the repository and push this package (follow `README.md` → "הקמת GitHub").
+- [ ] Turn on GitHub Pages with Source set to "GitHub Actions".
+- [ ] Confirm `.github/workflows/deploy.yml` ran: tests pass, and the prototype is live at `https://<user>.github.io/<repo>/`.
+
+## Phase 1: Real project, same game
+Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
+- [ ] Scaffold Vite with TypeScript at the repo root (keep `prototype/` as a reference until the end of the phase, then move it to `archive/`).
+- [ ] Split `core.js` into modules: `physics/` (Matter adapter), `parts/` (one file per part: definition, behaviour hooks, metadata), `sim/` (step loop, power solver, links, goal), `levels/` (JSON files plus a schema).
+- [ ] Level JSON schema with `formatVersion`, validated at load. Migration function stub.
+- [ ] Port the renderer and UI. Keep the canvas renderer for now; PixiJS comes in phase 2.
+- [ ] Vitest suite:
+  - every level: empty fails, solution wins, no overlap, inventory respected (port `tests/test-levels.js`);
+  - **shortcut tests** per level (for example level 12: a direct outlet-to-fan cable must not win);
+  - **findability report**: run the placement search per level and print the share of winning placements. Fail CI below a threshold the level declares (for example `minFindability: 0.02`);
+  - determinism: run each solution twice and compare the final body states exactly.
+- [ ] Update the GitHub Actions workflow: install, typecheck, test, build, deploy to Pages. Deploy only if the tests pass.
+- [ ] Acceptance: all 15 levels and the sandbox behave the same as `prototype/index.html`. Play every level side by side.
+
+## Phase 2: Graphics and sound
+- [ ] Rendering with PixiJS (WebGL) behind a renderer interface. The simulation must stay untouched.
+- [ ] Art direction document, then a coherent illustrated set for all 24 parts, the board and the frame. Use vector source files (SVG) exported to texture atlases.
+- [ ] Animation: squash and stretch on the trampoline, glove spring, gear teeth, mouse run cycle, windmill, bulb glow, lens beam shimmer, a balloon pop burst, rope burn embers, dust puffs on impacts.
+- [ ] Particles for smoke, sparks, confetti on a win, and wind streaks.
+- [ ] Sound with Howler.js: real recorded or produced effects per part, a light music loop per mode, and a volume setting.
+- [ ] Polish: camera shake on the cannon (respect reduced motion), a satisfying win sequence.
+- [ ] Accessibility: full keyboard play, colour-blind-safe signals (not colour alone), adjustable motion.
+
+## Phase 3: Level editor and sharing (no server yet)
+- [ ] An in-game editor: place fixed parts, set inventory, set the goal, run a solvability check in a Web Worker using the search tools, and show a findability score.
+- [ ] Share a level by link: compress the level JSON into the URL fragment.
+- [ ] Export and import a level or machine as a file.
+- [ ] **Sandbox machine → challenge (owner request).** From any saved sandbox machine, "turn into a challenge": the owner picks which parts to remove; those become the level's inventory (`inv`), the removed placement becomes `sol`, and the rest becomes locked fixed parts. Before saving, run the same checks as the test suite (empty fails, solution wins, no overlap) and show a findability score. Saved as versioned level JSON, playable and shareable like any other level.
+- [ ] Sandbox upgrade: several named machines saved locally, thumbnails, duplicate, delete.
+- [ ] GIF or WebM capture of a run (for social media).
+
+## Phase 4: Accounts and cloud (Firebase)
+- [ ] Firebase Auth (Google sign-in) and Firestore. Security rules live in the repo and deploy from CI.
+- [ ] Cloud sync for progress and sandbox machines.
+- [ ] Community gallery: publish a level, play it, like it, report it. Before publishing, the server-side check requires a stored solution that actually wins.
+- [ ] Simple moderation.
+
+## Phase 5: Content
+- [ ] Cat and mouse with behaviours (the cat chases the mouse, the mouse flees the cat, the cat is distracted by a fish bowl).
+- [ ] Pulley with rope, a bucket that fills, candle, fuse and rocket, dynamite, a generator (rotation to electricity), a motor (electricity to rotation).
+- [ ] Level packs (about 10 levels per pack, rising difficulty), a daily puzzle, and star ratings (fewer parts, faster time).
+
+## Phase 6: Mobile and stores
+- [ ] PWA install, offline play.
+- [ ] Capacitor builds for iOS and Android. Touch UX pass.

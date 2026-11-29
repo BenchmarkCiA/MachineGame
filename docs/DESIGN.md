@@ -1,0 +1,93 @@
+# Game design: Kontraptzia
+
+## Core loop
+1. **Build mode.** Time is frozen. The player drags parts from the tray onto the board, rotates them (15° steps), flips direction-sensitive parts, resizes ramps and conveyors, and connects links (rope, belt, cable) by clicking two endpoints. Placements that overlap other parts are refused (the outline turns red).
+2. **Run mode.** Play starts the simulation. Reset returns to the exact pre-run state. The player can't edit during a run.
+3. **Win.** The goal object (by default a red `ball`, or specific ids, or `cannonball`) stays inside a basket for 12 steps (0.2 s). An overlay then offers "again" and "next level".
+
+Extras that already exist: hint (shows the stored solution as a ghost for 3.5 s), undo (Ctrl+Z, 80 steps), clear, 2× speed, sound toggle, progress saved in localStorage, and keyboard shortcuts (Q/E rotate, F flip, Delete, arrows nudge 5 px or 20 px with Shift, Space play/reset, Esc cancel).
+
+## Board
+- 1000×600 world units with y pointing down. An invisible floor sits at y = 600 (its top surface is at 590).
+- Fixed timestep of 1/60 s. Matter.js gravity y = 1, which works out to about 0.277 px/step² of acceleration.
+- The simulation removes bodies that leave the board (y > 750, or x < −250, or x > 1250).
+
+## Parts (24)
+Numbers are the current tuned values in `prototype/src/core.js`. Velocities are in px per step.
+
+### Basic physics
+| Part | Hebrew | Behaviour |
+|---|---|---|
+| ball | כדור גומי | r 15, restitution 0.55, light. The default goal object. |
+| bowling | כדור באולינג | r 20, density 0.012 (about 14× heavier than the ball), almost no bounce. |
+| ramp | מגלשה | Static plank 12 px thick, length 80 to 280 (step 40, default 200), low friction. |
+| wall | קיר | Static rectangle, used for level geometry only (not in the tray). Friction 0.6, or `friction` per wall. |
+| trampoline | טרמפולינה | Static, 90 wide. **Scripted bounce:** normal velocity out = max(0.95 × in, 9) along the trampoline's up normal, with an 8-step cooldown per body. |
+| seesaw | נדנדה | Pivoted plank 210 long with end lips, clamped to ±24°. Hitting the clamp stops the plank dead, which catapults whatever sits on the other end. The launch goes **up and back over the side that was hit**. |
+| nail | מסמר | Static anchor point with no collision. Only used for ropes. |
+| domino | דומינו | 10×56, friction 0.3. **Boost:** once a domino leans past 6° it gets +0.0035 rad/step angular velocity until 80°, so chains don't stall. |
+| spikes | קוצים | Static strip 60 wide. Pops balloons. |
+| basket | סל | Goal container, 96 wide. **Soft net:** a body that touches it from inside loses 65% of its horizontal speed and most of its upward speed, plus damping inside. The rim seen from outside is not softened. |
+
+### Triggered devices
+All of these have a yellow trigger plate (a sensor). Any dynamic body that touches the plate fires the device.
+
+| Part | Hebrew | Behaviour |
+|---|---|---|
+| cannon | תותח | Fires a cannonball (r 11) from the muzzle along its facing direction, speed `power` (default 17). Cooldown 90 steps. Flippable. |
+| glove | אגרוף קפיצי | Punches 2 steps after firing. Any dynamic body in a 16 to 125 px × ±36 px zone in front gets velocity set to `power` (default 14) along the facing direction; bowling balls get 45% of that. Pops balloons in the zone. Flippable. |
+| scissors | מספריים | Cuts every rope whose segment passes 8 to 62 px in front of it (±22 px). Flippable. |
+| switch | מתג | Toggles on and off (starts `on: false`). Cooldown 120 steps so a bouncing ball doesn't flicker it. |
+| mousewheel | גלגל עכבר | Once triggered, the mouse runs forever and the wheel becomes a rotation source. |
+
+### Continuous devices
+| Part | Hebrew | Behaviour |
+|---|---|---|
+| fan | מאוורר | Pushes dynamic bodies in a zone 18 to 320 px in front (±44 px). Force is 0.42 × (1 − d/340) × min(1.4, 0.85/mass). **Walls block the wind** (ray cast). Also spins windmills in range. With no link it is always on. With a cable or belt (or `powered: true`) it runs only when powered. |
+| conveyor | מסוע | Moves bodies resting on its top surface toward 3.2 px/step along its direction. Unlinked, it always runs in its flip direction. Linked or `powered`, it runs only when its rotation input is non-zero, and the sign of that rotation sets the direction. Resizable. |
+| balloon | בלון | Light dynamic body with constant lift LIFT = 0.46 (force units), frictionAir 0.04. It can slowly lift one rubber ball on a rope. It pops on spikes, cannonballs, a glove punch, or 25 steps in a lens beam. Ropes attached to it go slack when it pops. |
+
+### Power and light system
+| Part | Hebrew | Behaviour |
+|---|---|---|
+| outlet | שקע חשמל | Electricity source, always live. |
+| cable | כבל חשמל | Link between `elec` parts. **Max length 340 px.** Longer cables are refused in the UI and ignored in the simulation. |
+| bulb | נורה | Lit while powered. |
+| magnifier | זכוכית מגדלת | When **any lit bulb is within 170 px** (`LENS_RANGE`), it fires a heat beam along its facing direction, up to 340 px or the first static solid. A rope inside the beam (±9 px) is cut after 50 steps, and a balloon pops after 25. Rotatable and flippable. In build mode it shows an aim preview line (yellow when in range of a bulb, grey when not) and range circles around bulbs. |
+| gear | גלגל שיניים | Two gears whose centres are 46 to 60 px apart mesh, and meshed gears turn in opposite directions. Build mode shows a yellow dot between meshed gears. |
+| belt | רצועה | Link between `rot` parts (gear, mousewheel, windmill, conveyor, fan). Carries rotation in the **same** direction. |
+| windmill | טחנת רוח | Rotation source while a fan's wind reaches its hub. Keeps spinning for 20 steps after the wind stops. |
+
+**Power solve, every step:** electricity is a breadth-first search from outlets over cables. A switch that is off receives power but does not pass it on. Rotation is a breadth-first search from running sources (mouse wheels, windmills) over belts (same sign) and gear meshes (opposite sign). Then fans and conveyors read the result.
+
+### Links
+- **rope:** inextensible but can go slack. It is solved after each physics step with mass-weighted position and velocity correction, 3 iterations. Its length is the distance at build time. Anchors: ball, bowling, nail, balloon.
+- **belt** and **cable:** logical links only (see above). They are drawn but have no physics.
+
+## Levels (current 15 plus sandbox)
+| # | Name | Teaches | Inventory |
+|---|---|---|---|
+| 1 | גלגול ראשון | ramp | ramp |
+| 2 | קפיצה מעל החומה | trampoline angle | trampoline |
+| 3 | אש! | cannon trigger | ramp ×2 |
+| 4 | אגרוף מנצח | glove, tilting it up | glove, ramp |
+| 5 | מטוטלת | rope + nail pendulum | nail, bowling, rope |
+| 6 | נדנדה | seesaw catapult | seesaw, ball |
+| 7 | תגובת שרשרת | ball → cannon → glove → basket | trampoline, ramp |
+| 8 | רוח גבית | fan | fan |
+| 9 | בלון | balloon on a sloped ceiling → spikes | balloon, rope |
+| 10 | פס ייצור | conveyor → dominoes → glove | conveyor |
+| 11 | חתוך! | scissors | scissors, ramp |
+| 12 | יש חשמל! | outlet → switch → fan (cable max length forces the switch) | switch, cable ×2 |
+| 13 | טחנת רוח | fan → windmill → belt → conveyor | windmill, belt |
+| 14 | גלגלי שיניים | gear parity sets direction | gear ×4 (3 needed) |
+| 15 | קרן אור | bulb + magnifier aimed over a wall | magnifier |
+| ∞ | ארגז חול | everything, 99 of each | all 24 |
+
+## Visual style (prototype)
+- Blueprint-blue board with a fine grid that is stronger in build mode, a wooden frame and a wooden floor strip.
+- Parts are chunky, toy-like illustrations: wood (#e3a35a), rubber red (#ef4b4b), brass (#e9b949), steel (#8fa3bb), signal yellow accent (#ffd23f).
+- Fonts: Secular One for headings and Rubik for body (both support Hebrew).
+- The page housing is dark navy (#0e1a2b). The tray is a side column on wide screens and a row below the board under 820 px.
+
+Phase 2 of the roadmap replaces the canvas drawing with PixiJS and real illustrated assets. Keep the spirit (warm, tactile, playful) and raise the craft.
