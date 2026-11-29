@@ -24,7 +24,7 @@ The game is a **TypeScript + Vite** project at the repository root (phase 1). It
 - `src/levels/`: one JSON file per level in `data/` (play order in `data/index.json`), validated and migrated by `schema.ts` (`CURRENT_FORMAT`).
 - `src/render/draw.ts`, `src/ui/`: canvas renderer and UI, ported line by line from the prototype. They use `tsconfig.ui.json` (strict except untyped parameters); phase 2 replaces them.
 - `tests/`: `golden.test.ts` (behaviour lock against `tests/golden/prototype-traces.json`), `levels.test.ts` + `shortcuts.ts` (empty fails, solution wins, no overlap, inventory, shortcuts with near-miss controls), `determinism.test.ts`, `schema.test.ts`, and `findability/` (slow, run with `npm run test:findability`; floors are `minFindability` in each level's JSON).
-- `prototype/`: the original single-file prototype, kept as a reference until the owner accepts phase 1, then moved to `archive/`. `prototype/tools/golden.js` records the golden traces.
+- `archive/prototype/`: the original single-file prototype, kept for reference only (the owner accepted phase 1). `archive/prototype/tools/golden.js` records the golden traces; run `npm install` inside it before `npm run golden:record`.
 
 Commands (repo root): `npm run dev`, `npm run typecheck`, `npm test` (fast, seconds), `npm run test:findability` (about 2 minutes), `npm run build`. CI runs all of them; deploy happens only if everything passes.
 
@@ -32,7 +32,7 @@ Commands (repo root): `npm run dev`, `npm run typecheck`, `npm test` (fast, seco
 
 ## Where we're going
 
-Follow `docs/ROADMAP.md` phase by phase. Phase 1 (TypeScript and Vite, CI, automatic deploys, no change in behaviour) is done except the owner's side-by-side acceptance play and archiving `prototype/`. Hosting choices and their reasons are in `docs/HOSTING.md`.
+Follow `docs/ROADMAP.md` phase by phase. Phase 1 (TypeScript and Vite, CI, automatic deploys, no change in behaviour) is done and accepted by the owner. Next is phase 2. Hosting choices and their reasons are in `docs/HOSTING.md`.
 
 ## Non-negotiable rules
 

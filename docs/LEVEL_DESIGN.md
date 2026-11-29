@@ -17,7 +17,7 @@ Every level in the prototype was **tuned by simulation**, not by guessing. Keep 
 
 ## Example (from the prototype)
 ```js
-// tools: run from prototype/
+// tools: run from archive/prototype/ (npm install there first)
 require('./tools/probe.js');            // defines global run(level, placed, steps, trace)
 const search = require('./tools/search.js');
 const L = require('./src/levels.js')[1]; // level 2

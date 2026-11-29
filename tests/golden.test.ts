@@ -1,5 +1,5 @@
 // Behaviour lock: the TypeScript simulation must reproduce the prototype's runs bit for bit.
-// tests/golden/prototype-traces.json was recorded from prototype/ with `npm run golden:record`.
+// tests/golden/prototype-traces.json was recorded from archive/prototype/ with `npm run golden:record`.
 // If you change a mechanic on purpose, this test will fail: that is expected. Re-record only
 // after the change is approved, and bump the level format version if saved data is affected.
 import { describe, expect, it } from 'vitest';

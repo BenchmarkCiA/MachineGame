@@ -7,7 +7,7 @@ export function runLevel(L: Level, placed: AnyPart[], steps = 1200): Sim {
   return s;
 }
 
-// Must stay identical to stateHash() in prototype/tools/golden.js.
+// Must stay identical to stateHash() in archive/prototype/tools/golden.js.
 function fnv(str: string, h: number): number {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
   return h;

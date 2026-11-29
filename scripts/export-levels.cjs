@@ -1,7 +1,7 @@
 // One-time export of the prototype's levels.js into versioned JSON files (src/levels/data).
 // Kept for reference; the JSON files are now the source of truth.
 const fs = require('fs'), path = require('path');
-const LV = require('../prototype/src/levels.js');
+const LV = require('../archive/prototype/src/levels.js');
 const dir = path.join(__dirname, '..', 'src', 'levels', 'data');
 const slug = ['first-roll', 'over-the-wall', 'fire', 'winning-punch', 'pendulum', 'seesaw', 'chain-reaction',
   'tailwind', 'balloon', 'assembly-line', 'cut', 'power', 'windmill', 'gears', 'light-beam'];

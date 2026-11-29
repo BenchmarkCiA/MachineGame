@@ -9,7 +9,7 @@ Work phase by phase. Each phase ends with every test green, the game deployed, a
 
 ## Phase 1: Real project, same game
 Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
-- [x] Scaffold Vite with TypeScript at the repo root (keep `prototype/` as a reference until the end of the phase, then move it to `archive/`).
+- [x] Scaffold Vite with TypeScript at the repo root (the prototype now lives in `archive/prototype/`).
 - [x] Split `core.js` into modules (parts are grouped by category in three files rather than one file per part): `physics/` (Matter adapter), `parts/` (definition, behaviour hooks, metadata), `sim/` (step loop, power solver, links, goal), `levels/` (JSON files plus a schema).
 - [x] Level JSON schema with `formatVersion`, validated at load. Migration function stub.
 - [x] Port the renderer and UI. Keep the canvas renderer for now; PixiJS comes in phase 2.
@@ -20,7 +20,7 @@ Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
   - determinism: run each solution twice and compare the final body states exactly.
 - [x] Update the GitHub Actions workflow: install, typecheck, test, build, deploy to Pages. Deploy only if the tests pass.
 - [x] Golden traces: 424 prototype runs (every solution, 26 nudged variants per level, empty boards, 4 sandbox machines) reproduced bit for bit.
-- [ ] Acceptance: all 15 levels and the sandbox behave the same as `prototype/index.html`. Play every level side by side. Then move `prototype/` to `archive/`.
+- [x] Acceptance: the owner played all 15 levels and the sandbox and found no difference (2026-11-29). The prototype moved to `archive/prototype/`.
 
 ## Phase 2: Graphics and sound
 - [ ] Rendering with PixiJS (WebGL) behind a renderer interface. The simulation must stay untouched.

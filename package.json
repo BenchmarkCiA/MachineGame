@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:findability": "vitest run --config vitest.findability.config.ts",
     "findability:report": "node scripts/findability-report.mjs",
-    "golden:record": "node prototype/tools/golden.js tests/golden/prototype-traces.json",
+    "golden:record": "node archive/prototype/tools/golden.js tests/golden/prototype-traces.json",
     "levels:export": "node scripts/export-levels.cjs"
   },
   "dependencies": {

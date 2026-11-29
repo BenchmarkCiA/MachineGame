@@ -13,7 +13,7 @@ Extras that already exist: hint (shows the stored solution as a ghost for 3.5 s)
 - The simulation removes bodies that leave the board (y > 750, or x < −250, or x > 1250).
 
 ## Parts (24)
-Numbers are the current tuned values in `prototype/src/core.js`. Velocities are in px per step.
+Numbers are the current tuned values, now in `src/parts/` and `src/sim/` (originally `archive/prototype/src/core.js`). Velocities are in px per step.
 
 ### Basic physics
 | Part | Hebrew | Behaviour |
