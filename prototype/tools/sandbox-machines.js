@@ -1,0 +1,63 @@
+// Hand-made sandbox machines used by golden.js. Together they touch every part type,
+// including combinations no level uses. They don't have to win; they only have to move.
+module.exports = [
+  // dominoes on a conveyor-fed shelf, knocked into a glove that punches a balloon
+  [
+    { id: 'a1', type: 'ramp', x: 220, y: 200, a: 15, len: 240 },
+    { id: 'a2', type: 'wall', x: 520, y: 300, w: 400, h: 14 },
+    { id: 'a3', type: 'domino', x: 380, y: 265 }, { id: 'a4', type: 'domino', x: 420, y: 265 },
+    { id: 'a5', type: 'domino', x: 460, y: 265 }, { id: 'a6', type: 'domino', x: 500, y: 265 },
+    { id: 'a7', type: 'glove', x: 640, y: 380 },
+    { id: 'a8', type: 'balloon', x: 720, y: 380 },
+    { id: 'a9', type: 'bowling', x: 160, y: 120 },
+  ],
+  // outlet -> switch -> fan blowing a ball; bulb + magnifier burning a rope; scissors
+  [
+    { id: 'b1', type: 'outlet', x: 60, y: 560 },
+    { id: 'b2', type: 'switch', x: 200, y: 579 },
+    { id: 'b3', type: 'fan', x: 380, y: 540 },
+    { id: 'b4', type: 'cable', a: 'b1', b: 'b2' }, { id: 'b5', type: 'cable', a: 'b2', b: 'b3' },
+    { id: 'b6', type: 'ball', x: 200, y: 400 },
+    { id: 'b7', type: 'ball', x: 480, y: 560 },
+    { id: 'b8', type: 'bulb', x: 120, y: 300 },
+    { id: 'b9', type: 'cable', a: 'b1', b: 'b8' },
+    { id: 'b10', type: 'magnifier', x: 220, y: 300 },
+    { id: 'b11', type: 'nail', x: 420, y: 150 }, { id: 'b12', type: 'bowling', x: 420, y: 300 },
+    { id: 'b13', type: 'rope', a: 'b11', b: 'b12' },
+    { id: 'b14', type: 'nail', x: 700, y: 100 }, { id: 'b15', type: 'ball', x: 800, y: 160 },
+    { id: 'b16', type: 'rope', a: 'b14', b: 'b15' },
+    { id: 'b17', type: 'scissors', x: 680, y: 260, a: -60 },
+    { id: 'b18', type: 'ramp', x: 760, y: 330, a: 20, len: 160 },
+  ],
+  // mouse wheel -> belt -> gears -> belt -> conveyor; fan -> windmill -> belt -> fan
+  [
+    { id: 'c1', type: 'ball', x: 110, y: 380 },
+    { id: 'c2', type: 'mousewheel', x: 110, y: 560 },
+    { id: 'c3', type: 'gear', x: 260, y: 300 }, { id: 'c4', type: 'gear', x: 312, y: 300 },
+    { id: 'c5', type: 'belt', a: 'c2', b: 'c3' },
+    { id: 'c6', type: 'conveyor', x: 500, y: 440, len: 240, powered: true },
+    { id: 'c7', type: 'belt', a: 'c4', b: 'c6' },
+    { id: 'c8', type: 'ball', x: 470, y: 417 }, { id: 'c9', type: 'bowling', x: 540, y: 410 },
+    { id: 'c10', type: 'fan', x: 640, y: 120 },
+    { id: 'c11', type: 'windmill', x: 800, y: 126 },
+    { id: 'c12', type: 'fan', x: 860, y: 400, flip: true },
+    { id: 'c13', type: 'belt', a: 'c11', b: 'c12' },
+    { id: 'c14', type: 'balloon', x: 760, y: 420 },
+    { id: 'c15', type: 'conveyor', x: 300, y: 560, len: 160, flip: true },
+    { id: 'c16', type: 'ball', x: 330, y: 530 },
+  ],
+  // seesaw catapult, cannon, trampoline, spikes, balloon on a rope with a ball
+  [
+    { id: 'd1', type: 'bowling', x: 420, y: 40 },
+    { id: 'd2', type: 'seesaw', x: 480, y: 400, a: 15 },
+    { id: 'd3', type: 'ball', x: 563, y: 399 },
+    { id: 'd4', type: 'cannon', x: 820, y: 560, a: 30, flip: true },
+    { id: 'd5', type: 'ball', x: 800, y: 300 },
+    { id: 'd6', type: 'trampoline', x: 160, y: 500, a: 20 },
+    { id: 'd7', type: 'ball', x: 140, y: 100 },
+    { id: 'd8', type: 'spikes', x: 640, y: 40, a: 180 },
+    { id: 'd9', type: 'balloon', x: 640, y: 300 }, { id: 'd10', type: 'ball', x: 640, y: 380 },
+    { id: 'd11', type: 'rope', a: 'd9', b: 'd10' },
+    { id: 'd12', type: 'basket', x: 300, y: 553 },
+  ],
+];

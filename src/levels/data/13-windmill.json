@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "id": "13-windmill",
+  "name": "טחנת רוח",
+  "text": "הפעל את המסוע בעזרת כוח הרוח.",
+  "tip": "שים טחנת רוח מול המאוורר וחבר אותה למסוע ברצועה.",
+  "goal": {"kinds":["ball"]},
+  "fixed": [
+    {"id":"f","type":"fan","x":60,"y":180},
+    {"id":"w0","type":"wall","x":250,"y":330,"w":300,"h":14},
+    {"id":"cv","type":"conveyor","x":580,"y":440,"len":240,"powered":true},
+    {"id":"b","type":"ball","x":500,"y":417},
+    {"id":"k","type":"basket","x":820,"y":553},
+    {"id":"bb","type":"wall","x":882,"y":430,"w":16,"h":320}
+  ],
+  "inv": {"windmill":1,"belt":1},
+  "sol": [
+    {"id":"s1","type":"windmill","x":240,"y":180},
+    {"id":"s2","type":"belt","a":"s1","b":"cv"}
+  ]
+}

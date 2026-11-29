@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "id": "07-chain-reaction",
+  "name": "תגובת שרשרת",
+  "text": "הכנס את הכדור האדום שעל המדף לסל.",
+  "tip": "כדור ← תותח ← אגרוף ← סל. אתה צריך רק להתחיל את השרשרת.",
+  "goal": {"kinds":["ball"],"ids":["b"]},
+  "fixed": [
+    {"id":"c","type":"cannon","x":900,"y":558,"a":45,"flip":true,"power":15.5},
+    {"id":"g","type":"glove","x":240,"y":330,"power":10},
+    {"id":"sh","type":"wall","x":300,"y":356,"w":180,"h":14},
+    {"id":"b","type":"ball","x":320,"y":334,"color":"red"},
+    {"id":"k","type":"basket","x":700,"y":553},
+    {"id":"h1","type":"wall","x":865,"y":420,"w":100,"h":10,"a":30},
+    {"id":"h2","type":"wall","x":955,"y":410,"w":12,"h":120},
+    {"id":"s","type":"ball","x":480,"y":40,"color":"blue"}
+  ],
+  "inv": {"trampoline":1,"ramp":1},
+  "sol": [
+    {"id":"s1","type":"trampoline","x":460,"y":240,"a":15}
+  ]
+}

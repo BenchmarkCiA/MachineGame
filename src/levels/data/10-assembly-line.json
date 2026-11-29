@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "id": "10-assembly-line",
+  "name": "פס ייצור",
+  "text": "הפל את הדומינו כדי שהאגרוף ישגר את הכדור האדום.",
+  "tip": "המסוע מסיע את מה שנמצא עליו. לחצן ההיפוך משנה את כיוון התנועה שלו.",
+  "goal": {"kinds":["ball"],"ids":["b"]},
+  "fixed": [
+    {"id":"d0","type":"domino","x":300,"y":561},
+    {"id":"d1","type":"domino","x":334,"y":561},
+    {"id":"d2","type":"domino","x":368,"y":561},
+    {"id":"d3","type":"domino","x":402,"y":561},
+    {"id":"d4","type":"domino","x":436,"y":561},
+    {"id":"d5","type":"domino","x":470,"y":561},
+    {"id":"d6","type":"domino","x":504,"y":561},
+    {"id":"g","type":"glove","x":560,"y":573,"a":-45,"power":9},
+    {"id":"pd","type":"wall","x":599,"y":574.5,"w":14,"h":51},
+    {"id":"b","type":"ball","x":599,"y":534},
+    {"id":"k","type":"basket","x":850,"y":553},
+    {"id":"s","type":"ball","x":120,"y":60,"color":"blue"}
+  ],
+  "inv": {"conveyor":1},
+  "sol": [
+    {"id":"s1","type":"conveyor","x":140,"y":380,"a":0}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "id": "12-power",
+  "name": "יש חשמל!",
+  "text": "הדלק את המאוורר כדי שיעיף את הכדור לסל.",
+  "tip": "הכבל לא מספיק ארוך כדי להגיע מהשקע עד המאוורר. חבר אותו דרך מתג, שנדלק כשמשהו נוחת עליו.",
+  "goal": {"kinds":["ball"]},
+  "fixed": [
+    {"id":"o","type":"outlet","x":40,"y":420},
+    {"id":"f","type":"fan","x":560,"y":300,"powered":true},
+    {"id":"sh","type":"wall","x":670,"y":336,"w":160,"h":14},
+    {"id":"b","type":"ball","x":630,"y":314},
+    {"id":"k","type":"basket","x":830,"y":553},
+    {"id":"bb","type":"wall","x":892,"y":420,"w":16,"h":340},
+    {"id":"bw","type":"bowling","x":300,"y":40}
+  ],
+  "inv": {"switch":1,"cable":2},
+  "sol": [
+    {"id":"s1","type":"switch","x":300,"y":400},
+    {"id":"s2","type":"cable","a":"o","b":"s1"},
+    {"id":"s3","type":"cable","a":"s1","b":"f"}
+  ]
+}

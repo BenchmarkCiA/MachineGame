@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "id": "14-gears",
+  "name": "גלגלי שיניים",
+  "text": "הסע את הכדור האדום ימינה אל הסל.",
+  "tip": "גלגלים שנוגעים זה בזה מסתובבים בכיוונים הפוכים. ספור אותם, כי הכיוון קובע לאן ייסע המסוע.",
+  "goal": {"kinds":["ball"],"ids":["b"]},
+  "fixed": [
+    {"id":"m","type":"mousewheel","x":110,"y":560},
+    {"id":"d","type":"ball","x":110,"y":380,"color":"blue"},
+    {"id":"g1","type":"gear","x":260,"y":300},
+    {"id":"ge","type":"gear","x":470,"y":300},
+    {"id":"b1","type":"belt","a":"m","b":"g1"},
+    {"id":"cv","type":"conveyor","x":640,"y":440,"len":200,"powered":true},
+    {"id":"b2","type":"belt","a":"ge","b":"cv"},
+    {"id":"b","type":"ball","x":590,"y":417},
+    {"id":"k","type":"basket","x":840,"y":553},
+    {"id":"bb","type":"wall","x":902,"y":430,"w":16,"h":320}
+  ],
+  "inv": {"gear":4},
+  "sol": [
+    {"id":"s1","type":"gear","x":315,"y":300},
+    {"id":"s2","type":"gear","x":365,"y":300},
+    {"id":"s3","type":"gear","x":420,"y":300}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "id": "sandbox",
+  "name": "ארגז חול",
+  "text": "בנה מה שבא לך. כל החלקים פתוחים.",
+  "tip": "אין כאן פתרון נכון. נסה לבנות את המכונה הכי מסובכת שאפשר.",
+  "sandbox": true,
+  "goal": {"kinds":["ball"]},
+  "fixed": [
+    {"id":"b","type":"ball","x":120,"y":80},
+    {"id":"k","type":"basket","x":880,"y":553}
+  ],
+  "inv": {"ball":99,"bowling":99,"ramp":99,"trampoline":99,"cannon":99,"glove":99,"seesaw":99,"nail":99,"rope":99,"fan":99,"balloon":99,"conveyor":99,"domino":99,"scissors":99,"spikes":99,"outlet":99,"switch":99,"cable":99,"bulb":99,"magnifier":99,"gear":99,"belt":99,"mousewheel":99,"windmill":99},
+  "sol": []
+}

@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "id": "02-over-the-wall",
+  "name": "קפיצה מעל החומה",
+  "text": "הקפץ את הכדור מעל החומה ואל הסל.",
+  "tip": "טרמפולינה מוטה שולחת את הכדור הצידה.",
+  "goal": {"kinds":["ball"]},
+  "fixed": [
+    {"id":"b","type":"ball","x":160,"y":60},
+    {"id":"w","type":"wall","x":400,"y":480,"w":24,"h":240},
+    {"id":"sh","type":"wall","x":620,"y":528.5,"w":120,"h":143},
+    {"id":"k","type":"basket","x":620,"y":420}
+  ],
+  "inv": {"trampoline":1},
+  "sol": [
+    {"id":"s1","type":"trampoline","x":140,"y":340,"a":30}
+  ]
+}
