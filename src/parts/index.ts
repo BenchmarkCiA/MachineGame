@@ -21,11 +21,15 @@ export const PARTS: Record<PartType, PartDef> = {
 /** Which flag a link's endpoints need. */
 export const LINKS: Record<LinkType, 'anchor' | 'rot' | 'elec'> = { rope: 'anchor', belt: 'rot', cable: 'elec' };
 
-export function isLink(p: AnyPart | { type: string }): p is LinkPart;
-export function isLink(t: string): boolean;
+/** True for link types (rope, belt, cable). Accepts a type name or a part. */
 export function isLink(x: string | { type: string }): boolean {
   const t = typeof x === 'string' ? x : x.type;
   return t === 'rope' || t === 'belt' || t === 'cable';
+}
+
+/** Type guard version of isLink for part records. */
+export function isLinkPart(p: AnyPart): p is LinkPart {
+  return isLink(p.type);
 }
 
 /** Build the Matter bodies for one part. */

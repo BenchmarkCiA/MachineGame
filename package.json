@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.ui.json",
     "test": "vitest run",
     "test:findability": "vitest run --config vitest.findability.config.ts",
     "findability:report": "node scripts/findability-report.mjs",

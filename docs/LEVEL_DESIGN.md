@@ -12,6 +12,9 @@ Every level in the prototype was **tuned by simulation**, not by guessing. Keep 
    - known shortcuts fail.
 5. Store one winning placement in `sol` and add the level to the tests.
 
+## Tools (TypeScript)
+`src/sim/search.ts` has `wins(level, placed)`, `gridCandidates(part, level, { step, angles })` and `findability(level, grid)`. `npm run test:findability` measures every level and `npm run findability:report` prints the table. Write a throwaway `tests/zz-*.test.ts` to explore a design (and delete it afterwards). Shortcut attempts go in `tests/shortcuts.ts`; give a near-miss `control` goal when you can, to prove the attempt really almost wins.
+
 ## Example (from the prototype)
 ```js
 // tools: run from prototype/

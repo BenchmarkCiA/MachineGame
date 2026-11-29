@@ -1,6 +1,6 @@
-# Tests every push. On main, builds the prototype and publishes it to GitHub Pages.
-# Nothing is deployed if a test fails.
-# One-time setup: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# Tests every push. On main, builds the game and publishes it to GitHub Pages.
+# Nothing is deployed unless the type check, the tests and the findability floors all pass.
+# One-time setup (done): Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 name: Test and deploy
 
 on:
@@ -15,36 +15,47 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: prototype
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-          cache-dependency-path: prototype/package-lock.json
       - run: npm ci
-      - name: Level tests (empty fails, solution wins)
+      - name: Type check
+        run: npm run typecheck
+      - name: Tests (levels, shortcuts, determinism, golden traces)
         run: npm test
-      - name: Build single-file game
+      - name: Build
         run: npm run build
-      - name: Prepare site
-        run: mkdir -p ../site && cp index.html ../site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: dist
+
+  findability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Findability floors
+        run: npm run test:findability
+      - name: Findability report (see the run summary)
+        if: always()
+        run: npm run findability:report
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: test-and-build
+    needs: [test-and-build, findability]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

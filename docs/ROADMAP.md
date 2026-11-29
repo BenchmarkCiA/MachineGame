@@ -9,17 +9,18 @@ Work phase by phase. Each phase ends with every test green, the game deployed, a
 
 ## Phase 1: Real project, same game
 Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
-- [ ] Scaffold Vite with TypeScript at the repo root (keep `prototype/` as a reference until the end of the phase, then move it to `archive/`).
-- [ ] Split `core.js` into modules: `physics/` (Matter adapter), `parts/` (one file per part: definition, behaviour hooks, metadata), `sim/` (step loop, power solver, links, goal), `levels/` (JSON files plus a schema).
-- [ ] Level JSON schema with `formatVersion`, validated at load. Migration function stub.
-- [ ] Port the renderer and UI. Keep the canvas renderer for now; PixiJS comes in phase 2.
-- [ ] Vitest suite:
+- [x] Scaffold Vite with TypeScript at the repo root (keep `prototype/` as a reference until the end of the phase, then move it to `archive/`).
+- [x] Split `core.js` into modules (parts are grouped by category in three files rather than one file per part): `physics/` (Matter adapter), `parts/` (definition, behaviour hooks, metadata), `sim/` (step loop, power solver, links, goal), `levels/` (JSON files plus a schema).
+- [x] Level JSON schema with `formatVersion`, validated at load. Migration function stub.
+- [x] Port the renderer and UI. Keep the canvas renderer for now; PixiJS comes in phase 2.
+- [x] Vitest suite:
   - every level: empty fails, solution wins, no overlap, inventory respected (port `tests/test-levels.js`);
   - **shortcut tests** per level (for example level 12: a direct outlet-to-fan cable must not win);
   - **findability report**: run the placement search per level and print the share of winning placements. Fail CI below a threshold the level declares (for example `minFindability: 0.02`);
   - determinism: run each solution twice and compare the final body states exactly.
-- [ ] Update the GitHub Actions workflow: install, typecheck, test, build, deploy to Pages. Deploy only if the tests pass.
-- [ ] Acceptance: all 15 levels and the sandbox behave the same as `prototype/index.html`. Play every level side by side.
+- [x] Update the GitHub Actions workflow: install, typecheck, test, build, deploy to Pages. Deploy only if the tests pass.
+- [x] Golden traces: 424 prototype runs (every solution, 26 nudged variants per level, empty boards, 4 sandbox machines) reproduced bit for bit.
+- [ ] Acceptance: all 15 levels and the sandbox behave the same as `prototype/index.html`. Play every level side by side. Then move `prototype/` to `archive/`.
 
 ## Phase 2: Graphics and sound
 - [ ] Rendering with PixiJS (WebGL) behind a renderer interface. The simulation must stay untouched.

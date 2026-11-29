@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קונטרפציה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="#ffd23f"/><g fill="#0e1a2b"><circle cx="18" cy="18" r="6"/><rect x="16" y="1" width="4" height="7" rx="1"/><rect x="16" y="28" width="4" height="7" rx="1"/><rect x="1" y="16" width="7" height="4" rx="1"/><rect x="28" y="16" width="7" height="4" rx="1"/></g><circle cx="18" cy="18" r="2.5" fill="#ffd23f"/></svg>קונטרפציה</div>
+  <nav class="levels" id="levels" aria-label="שלבים"></nav>
+  <div class="sp"></div>
+  <div class="tools">
+    <button class="btn play" id="play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg><span class="t">הפעל</span></button>
+    <button class="btn" id="speed" title="מהירות כפולה"><span>×2</span></button>
+    <button class="btn" id="undo" title="בטל (Ctrl+Z)"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 7H4V2M4.5 7.5A8 8 0 1 1 4 14"/></svg><span class="t">בטל</span></button>
+    <button class="btn" id="clear" title="נקה את כל החלקים"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="t">נקה</span></button>
+    <button class="btn" id="hint" title="רמז"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="t">רמז</span></button>
+    <button class="btn" id="snd" title="צליל"><svg viewBox="0 0 24 24" id="sndi"></svg></button>
+  </div>
+</header>
+<section class="goal"><h1 id="lname"></h1><span class="g" id="lgoal"></span><span class="tip" id="ltip"></span></section>
+<div class="main">
+<div class="tray" id="tray"></div>
+<div class="board" id="board">
+  <canvas id="cv" width="1000" height="600"></canvas>
+  <div class="banner" id="banner"></div>
+  <div class="ptools" id="ptools"></div>
+  <div class="over" id="over"><div class="box"><h2 id="otitle">המכונה עבדה!</h2><p id="otext"></p><div class="row" id="obtns"></div></div></div>
+</div>
+</div>
+<p class="help">גרור חלק מהמגש ללוח, או הקש עליו ואז על הלוח. <kbd>Q</kbd>/<kbd>E</kbd> או גלגלת לסיבוב, <kbd>F</kbd> להיפוך, <kbd>Delete</kbd> למחיקה, חיצים להזזה עדינה, <kbd>רווח</kbd> להפעלה.</p>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

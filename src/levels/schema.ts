@@ -1,7 +1,7 @@
 // Level JSON format, validation and migration.
 // Bump CURRENT_FORMAT whenever a part's behaviour or parameters change in a way that affects
 // stored levels or saved machines, and add a step to migrate() so old data keeps working.
-import { PARTS, isLink } from '../parts';
+import { PARTS, isLink, isLinkPart } from '../parts';
 import type { AnyPart, Level, PartType } from '../sim/types';
 
 export const CURRENT_FORMAT = 1;
@@ -56,7 +56,7 @@ export function parseLevel(raw: unknown): Level {
     if (!(t in PARTS)) throw new LevelError(`level ${o.id}: inv has unknown part "${t}"`);
     if (!isNum(n) || n < 0) throw new LevelError(`level ${o.id}: inv.${t} must be a count`);
   }
-  for (const list of [fixed, sol]) for (const p of list) if (isLink(p)) {
+  for (const list of [fixed, sol]) for (const p of list) if (isLinkPart(p)) {
     if (!solIds.has(p.a) || !solIds.has(p.b)) throw new LevelError(`level ${o.id}: link ${p.id} points at a missing part`);
   }
   return { ...(o as unknown as Level), fixed, sol, inv: inv as Level['inv'] } as Level & { inv: Partial<Record<PartType, number>> };

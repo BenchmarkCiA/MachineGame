@@ -1,0 +1,9 @@
+{
+  // The UI and canvas renderer were ported line by line from the prototype and are replaced
+  // in phase 2 (PixiJS). They are type-checked strictly except that untyped parameters are
+  // allowed. The simulation, parts, levels and tests use tsconfig.json (fully strict).
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noImplicitAny": false },
+  "include": ["src"],
+  "exclude": []
+}

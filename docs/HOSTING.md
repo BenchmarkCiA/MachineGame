@@ -5,9 +5,9 @@
 
 ## Now: GitHub + GitHub Pages
 - Code, history, issues and CI all on GitHub.
-- `.github/workflows/deploy.yml` (already included): on every push to `main` it installs, runs the level tests, builds `prototype/index.html`, and deploys it to GitHub Pages. **If a test fails, nothing is deployed.**
+- `.github/workflows/deploy.yml`: on every push to `main` it installs, type-checks, runs the tests and the findability floors (in a parallel job), builds the Vite app into `dist/`, and deploys it to GitHub Pages. **If anything fails, nothing is deployed.** The findability table appears in each run's summary.
 - One-time setup: repository → Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-- In phase 1, change the workflow to build the Vite app (`npm ci && npm test && npm run build`, then upload `dist/`). Set the Vite `base` to `/<repo-name>/`, or use a custom domain.
+- The Vite `base` is `/MachineGame/` (the repository name). Change it in `vite.config.ts` if the repository is renamed or a custom domain is added.
 - Up to phase 3 the game needs no server: progress lives in localStorage, levels are shared through URL fragments, and machines move as exported files.
 
 ## Later (phase 4): Firebase

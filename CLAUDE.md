@@ -16,24 +16,29 @@ Kontraptzia is a modern (2027) remake of the *idea* behind the 1990s puzzle game
 
 ## Current state
 
-- `prototype/` is a **working, playable** prototype: plain JavaScript, Matter.js 0.19.0, a canvas renderer, one HTML file.
-  - `prototype/src/core.js`: part definitions and the simulation. There is no DOM in it, so it runs in Node.
-  - `prototype/src/levels.js`: 15 levels plus the sandbox. Each level has a verified solution (`sol`).
-  - `prototype/src/ui.js`: rendering, input, tray, toolbar, sound and win flow.
-  - `prototype/src/shell.html`: page layout and CSS. `npm run build` inlines everything into `prototype/index.html`.
-  - `prototype/tests/test-levels.js`: for every level, checks that the empty board fails, the solution wins, the solution doesn't overlap anything, and the solution fits the level's inventory.
-  - `prototype/tools/search.js` and `probe.js`: brute-force placement search, used to design and tune levels (see `docs/LEVEL_DESIGN.md`).
-- Open `prototype/index.html` in a browser to play it. Do this before anything else, so you know what you're rebuilding.
+The game is a **TypeScript + Vite** project at the repository root (phase 1). It plays exactly like the original prototype: the simulation reproduces 424 recorded prototype runs bit for bit.
+
+- `src/physics/matter.ts`: the only place that imports Matter.js (pinned at 0.19.0).
+- `src/parts/`: part definitions (bodies, flags, behaviour hooks `fire`/`tick`/`act`), grouped by category: `basic.ts`, `triggered.ts`, `continuous.ts`. `index.ts` is the registry plus `makeBodies`, `overlaps`, `allParts`.
+- `src/sim/`: `sim.ts` (step loop; **the order of operations is behaviour**), `power.ts` (electricity and rotation solve), `search.ts` (placement search and findability), `constants.ts`, `types.ts`. No DOM anywhere in `src/sim` or `src/parts`.
+- `src/levels/`: one JSON file per level in `data/` (play order in `data/index.json`), validated and migrated by `schema.ts` (`CURRENT_FORMAT`).
+- `src/render/draw.ts`, `src/ui/`: canvas renderer and UI, ported line by line from the prototype. They use `tsconfig.ui.json` (strict except untyped parameters); phase 2 replaces them.
+- `tests/`: `golden.test.ts` (behaviour lock against `tests/golden/prototype-traces.json`), `levels.test.ts` + `shortcuts.ts` (empty fails, solution wins, no overlap, inventory, shortcuts with near-miss controls), `determinism.test.ts`, `schema.test.ts`, and `findability/` (slow, run with `npm run test:findability`; floors are `minFindability` in each level's JSON).
+- `prototype/`: the original single-file prototype, kept as a reference until the owner accepts phase 1, then moved to `archive/`. `prototype/tools/golden.js` records the golden traces.
+
+Commands (repo root): `npm run dev`, `npm run typecheck`, `npm test` (fast, seconds), `npm run test:findability` (about 2 minutes), `npm run build`. CI runs all of them; deploy happens only if everything passes.
+
+**If you change a mechanic on purpose**, the golden test fails. That is expected: get the owner's approval, re-record with `npm run golden:record` from an updated reference, bump `CURRENT_FORMAT` if saved data is affected, and add a migration step.
 
 ## Where we're going
 
-Follow `docs/ROADMAP.md` phase by phase. Phase 1 turns the prototype into a real TypeScript and Vite project with CI and automatic deploys to GitHub Pages, with **no change in behaviour**. Hosting choices and their reasons are in `docs/HOSTING.md`.
+Follow `docs/ROADMAP.md` phase by phase. Phase 1 (TypeScript and Vite, CI, automatic deploys, no change in behaviour) is done except the owner's side-by-side acceptance play and archiving `prototype/`. Hosting choices and their reasons are in `docs/HOSTING.md`.
 
 ## Non-negotiable rules
 
 1. **Determinism.** The simulation runs a fixed timestep (1/60 s) and must not depend on frame rate, `Math.random()` or wall-clock time. The same placement must always give the same result. Rendering may use time; the simulation may not.
 2. **Gameplay physics beats realism.** Several mechanics are deliberately scripted on top of Matter.js: trampoline bounce, the soft-net basket, inextensible ropes, the domino boost, the glove punch, fan force, balloon lift, conveyor carry, and the whole power system. Each exists because pure physics felt unfair or unreliable. Read `docs/DECISIONS.md` before you "fix" any of them.
-3. **Every level must stay verified.** `npm test` must pass on every change. A level ships only if (a) the empty board fails, (b) the stored solution wins, and (c) known shortcut attempts fail. Write a test for (c) for each new level; the owner found two loopholes that the tests at the time missed.
+3. **Every level must stay verified.** `npm run typecheck`, `npm test` and `npm run test:findability` must pass on every change. A level ships only if (a) the empty board fails, (b) the stored solution wins, and (c) known shortcut attempts fail. Write a test for (c) for each new level; the owner found two loopholes that the tests at the time missed.
 4. **Measure findability, not just solvability.** A level that is solvable from about 1% of reasonable placements felt impossible to the owner. Use the search tools to report the fraction of winning placements, and add visual guidance (aim lines, range circles) when it's low.
 5. **Level data is versioned.** Levels and saved machines are JSON. When a part's behaviour or parameters change, bump the format version and migrate old data. Never break saved sandbox machines silently.
 6. **Keep parts data-driven.** A new part means a definition (bodies, flags like `rotate`, `flip`, `anchor`, `rot`, `elec`), behaviour hooks in the step loop, a renderer, a tray icon, a showcase level and tests. Follow the existing pattern.
