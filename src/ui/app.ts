@@ -5,7 +5,8 @@ import { CABLE_MAX, H, W } from '../sim/constants';
 import { LINKS, PARTS, allParts, isLink, makeBodies, overlaps } from '../parts';
 import { createSim, type Sim } from '../sim/sim';
 import { LEVELS as LV } from '../levels';
-import { C, beamPreview, bulbRanges, drawBall, drawBg, drawLink, drawPart, drawRope, iconCanvas, outline, setContext, ctx } from '../render/draw';
+import { createCanvasRenderer } from '../render/canvas';
+import type { View } from '../render/view';
 import { audio, playSound, setSoundEnabled } from './sound';
 import { store } from './storage';
 
@@ -20,7 +21,8 @@ interface UIState {
 const ok4 = (kind, p) => !!(PARTS[p.type] && PARTS[p.type][LINKS[kind]]);
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
-const cv = $('cv') as HTMLCanvasElement; setContext(cv.getContext('2d')!);
+const cv = $('cv') as HTMLCanvasElement;
+const renderer = createCanvasRenderer(cv);
 
 const S: UIState = {
   li: Math.min(store.get('level', 0), LV.length - 1), placed: [], placedBy: {}, mode: 'build', sim: null, sel: null,
@@ -35,61 +37,18 @@ function anchorPos(id): any {
 }
 function allBuild(): any[] { return allParts(L(), S.placed); }
 
-function render() {
-  const s = cv.width / W; ctx.setTransform(s, 0, 0, s, 0, 0);
-  const build = S.mode === 'build';
-  drawBg(build);
-  if (build) {
-    const parts = allBuild();
-    const tp = id => (parts.find(q => q.id === id) || {}).type;
-    for (const p of parts) if (p.type === 'belt') { const a = anchorPos(p.a), b = anchorPos(p.b); if (a && b) drawLink('belt', a, b, tp(p.a), tp(p.b)); }
-    for (const p of parts) if (!isLink(p.type)) drawPart(p);
-    const gs = parts.filter(p => p.type === 'gear');
-    for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) { const d = Math.hypot(gs[i].x - gs[j].x, gs[i].y - gs[j].y); if (d >= 46 && d <= 60) { ctx.fillStyle = C.acc; ctx.beginPath(); ctx.arc((gs[i].x + gs[j].x) / 2, (gs[i].y + gs[j].y) / 2, 4, 0, 7); ctx.fill(); } }
-    for (const p of parts) if (isLink(p.type) && p.type !== 'belt') { const a = anchorPos(p.a), b = anchorPos(p.b); if (a && b) drawLink(p.type, a, b, tp(p.a), tp(p.b)); }
-    if (S.link) {
-      const t = performance.now() / 300;
-      for (const p of parts) if (ok4(S.link.kind, p)) {
-        ctx.strokeStyle = p.id === S.link.first ? C.acc : `rgba(255,210,63,${0.45 + 0.35 * Math.sin(t)})`; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.type === 'nail' ? 14 : p.type === 'ball' ? 22 : p.type === 'mousewheel' || p.type === 'conveyor' ? 38 : 30, 0, 7); ctx.stroke();
-      }
-      if (S.link.first && S.mouse) { const a = anchorPos(S.link.first); ctx.globalAlpha = .6;
-        if (S.link.kind === 'cable' && Math.hypot(a.x - S.mouse.x, a.y - S.mouse.y) > CABLE_MAX) { ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(S.mouse.x, S.mouse.y); ctx.stroke(); ctx.setLineDash([]); }
-        else drawLink(S.link.kind, a, S.mouse, tp(S.link.first), null);
-        if (S.link.kind === 'cable') { ctx.strokeStyle = 'rgba(232,116,59,.35)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(a.x, a.y, CABLE_MAX, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-        ctx.globalAlpha = 1; }
-    }
-    for (const p of parts) if (p.type === 'magnifier' && !(S.drag && S.drag.orig === p && !S.drag.isNew)) beamPreview(p, parts);
-    const selP = S.placed.find(q => q.id === S.sel);
-    if ((selP && selP.type === 'magnifier') || (S.drag && S.drag.part.type === 'magnifier')) bulbRanges(parts);
-    if (S.sel) { const p = selP; if (p && !isLink(p.type)) outline(p, C.acc); }
-    if (S.drag) { if (S.drag.part.type === 'magnifier' && S.drag.part.x > 0) beamPreview(S.drag.part, parts.filter(q => q.id !== S.drag.orig.id)); drawPart(S.drag.part); outline(S.drag.part, S.drag.bad ? '#ff5a5a' : C.acc, 3); }
-    if (S.hint > performance.now()) { ctx.globalAlpha = .55; for (const p of L().sol as any[]) { if (isLink(p.type)) { const a = (L().sol as any[]).find(q => q.id === p.a) || anchorPos(p.a), b = (L().sol as any[]).find(q => q.id === p.b) || anchorPos(p.b); if (a && b) drawLink(p.type, a, b); } else { drawPart(p); outline(p, '#7fffd4', 2); } } ctx.globalAlpha = 1; }
-  } else {
-    const sim = S.sim;
-    for (const id in sim.byId) {
-      const rec = sim.byId[id], p = rec.part, b = rec.main;
-      if (p.type === 'ball' || p.type === 'bowling' || p.type === 'balloon' || p.type === 'domino') { if (sim.bodies().indexOf(b) < 0) continue; drawPart(p, { x: b.position.x, y: b.position.y, a: b.angle }); }
-      else if (p.type === 'seesaw') drawPart(p, { plank: b.angle });
-      else drawPart(p, { anim: rec.anim, cool: rec.cool, t: sim.t, run: true, on: rec.on, spin: rec.spin, lit: sim.elec && sim.elec.has(id), beam: rec.beam, beamLen: rec.beamLen, running: rec.running, dir: rec.dir, linked: rec.linked || p.powered });
-    }
-    for (const l of sim.links) if (l.kind === 'cable') { const A = sim.byId[l.a], B = sim.byId[l.b];
-      const live = sim.elec.has(l.a) && sim.elec.has(l.b);
-      drawLink('cable', A.part, B.part, null, null, 0, live ? 1 : 0);
-    }
-    for (const l of sim.links) if (l.kind === 'belt') { const A = sim.byId[l.a], B = sim.byId[l.b];
-      const pa = A.part.type === 'windmill' ? A.hub : A.part, pb = B.part.type === 'windmill' ? B.hub : B.part;
-      const mv = sim.rotm.has(l.a) ? sim.t * 2 * sim.rotm.get(l.a) : 0;
-      drawLink('belt', pa, pb, A.part.type, B.part.type, 0, mv); }
-    for (const r of sim.ropes) if (!r.cut) drawRope(r.A.position.x, r.A.position.y, r.B.position.x, r.B.position.y, r.L);
-    for (const b of sim.extra) if (sim.bodies().indexOf(b) >= 0) { ctx.save(); ctx.translate(b.position.x, b.position.y); drawBall(11, b.angle, 'cannonball'); ctx.restore(); }
-    for (const f of sim.fx) if (f.k === 'pop' || f.k === 'snip') {
-      const k = f.t / 40; ctx.strokeStyle = f.k === 'pop' ? `rgba(255,140,190,${1 - k})` : `rgba(255,230,120,${1 - k})`; ctx.lineWidth = 3;
-      for (let i = 0; i < 8; i++) { const an = i * 0.785, r0 = 8 + 30 * k, r1 = r0 + 8; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(an) * r0, f.y + Math.sin(an) * r0); ctx.lineTo(f.x + Math.cos(an) * r1, f.y + Math.sin(an) * r1); ctx.stroke(); }
-    }
-    for (const f of sim.fx) if (f.k === 'smoke') { const k = f.t / 40; ctx.fillStyle = `rgba(230,230,230,${0.5 * (1 - k)})`; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(f.x + Math.sin(i * 2.1) * 14 * k, f.y - 20 * k + Math.cos(i * 1.7) * 10 * k, 8 + 18 * k, 0, 7); ctx.fill(); } }
-  }
+function view(): View {
+  if (S.mode === 'run') return { mode: 'run', sim: S.sim };
+  const parts = allBuild();
+  return {
+    mode: 'build', parts, anchorPos,
+    link: S.link ? { kind: S.link.kind, first: S.link.first, mouse: S.mouse, targets: parts.filter(p => ok4(S.link!.kind, p)) } : null,
+    sel: S.sel ? S.placed.find(q => q.id === S.sel) || null : null,
+    drag: S.drag ? { part: S.drag.part, orig: S.drag.orig, isNew: S.drag.isNew, bad: S.drag.bad } : null,
+    hint: S.hint > performance.now() ? L().sol as any[] : null,
+  };
 }
+function render() { renderer.frame(view()); }
 
 /* ---------- state helpers ---------- */
 function used(type) { return S.placed.filter(p => p.type === type).length; }
@@ -157,7 +116,7 @@ function buildTray() {
     d.className = 'card' + (n <= 0 ? ' empty' : '') + (S.armed === t || (S.link && S.link.kind === t) ? ' armed' : '');
     d.dataset.t = t; d.setAttribute('aria-label', PARTS[t].name + ', נשארו ' + n);
     d.innerHTML = `<span class="c">${L().inv[t] > 50 ? '∞' : n}</span><span class="n">${PARTS[t].name}</span>`;
-    const ic = iconCache[t] || (iconCache[t] = iconCanvas(t));
+    const ic = iconCache[t] || (iconCache[t] = renderer.icon(t));
     const c = document.createElement('canvas'); c.width = ic.width; c.height = ic.height; c.getContext('2d')!.drawImage(ic, 0, 0);
     d.insertBefore(c, d.lastChild);
     tray.appendChild(d);
