@@ -10,8 +10,10 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "levels:export": "node scripts/export-levels.cjs",
-    "golden:record": "node prototype/tools/golden.js tests/golden/prototype-traces.json"
+    "test:findability": "vitest run --config vitest.findability.config.ts",
+    "findability:report": "node scripts/findability-report.mjs",
+    "golden:record": "node prototype/tools/golden.js tests/golden/prototype-traces.json",
+    "levels:export": "node scripts/export-levels.cjs"
   },
   "dependencies": {
     "matter-js": "0.19.0"
