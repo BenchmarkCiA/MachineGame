@@ -1,0 +1,42 @@
+# Art direction: "Toy Workshop" (chosen by the owner, 2026-11-29)
+
+The owner compared three directions (toy workshop, engineer's blueprint, paper diorama) and chose **Toy Workshop**. Phase 2 builds toward this. Do not offer other directions unless the owner asks.
+
+- Visual target (canvas, owner's account): https://claude.ai/artifact/FDEzsztBto5qBszmP9rUbp
+- Source of the mockups, with every part drawn as inline SVG: `docs/art/toy-workshop-screen.dc.html` (level 7 screen) and `docs/art/toy-workshop-parts.dc.html` (all parts). Open them as text; the SVG inside is the reference drawing for each part.
+
+## The feel
+A warm toy kit made of painted wood and rubber. Chunky, friendly and tactile. Reads like a children's construction set, not like a technical drawing.
+
+## Rules
+- **Outline:** every part and UI element has a dark brown outline `#3A2A1E`, 3 px at 1× scale, round joins and caps. It stays 3 px at any zoom (scale stroke separately from geometry).
+- **Fills:** flat colours from the palette, 2 to 3 per part. No gradients. At most one white highlight (opacity about 0.75) per round object.
+- **Shadows:** UI cards and buttons use a hard offset shadow `0 3–6px 0 #3A2A1E` (no blur). Parts on the board have no shadow, or a very soft contact shadow only.
+- **Colour roles:** yellow `#FFC83D` is reserved for things that trigger or carry energy (trigger plates, sparks, light beams, direction arrows, aim previews). Rubber red `#E5484D` is reserved for the goal ball and the glove. Never use red and green alone to tell states apart.
+- **Board:** cream `#FBF5EA` with a faint dot grid (`#E3D3B8`, 25 px), stronger in build mode. Wooden frame `#C98A4B` with the dark outline. Wooden floor strip.
+- **Page:** `#F3E9D8`. Cards `#FFFDF8`.
+- **Type:** Secular One for headings and numbers, Rubik for body. Hebrew, RTL.
+- **Selection in build mode:** dashed red rectangle around the part, with a round rotate handle above it.
+
+## Palette
+| Role | Hex |
+|---|---|
+| Outline / text | #3A2A1E |
+| Wood | #C98A4B (light #E3B07A, grain #A86B33) |
+| Rubber red | #E5484D |
+| Trigger yellow | #FFC83D |
+| Teal | #2BA59A (primary button #187A70, white text passes 4.5:1) |
+| Metal blue | #4F7CAC |
+| Steel | #9AA7B4 |
+| Iron | #3E4450 |
+| Wall | #D9C7A7 with #B9A27C hatch |
+| Board | #FBF5EA |
+| Page | #F3E9D8 |
+| Card | #FFFDF8 |
+| Muted text | #6B5444 |
+
+## Motion (visual only, never touches the simulation)
+Squash and stretch on the trampoline, spring on the glove, small dust puff on impacts, palette-coloured confetti on a win, bulb glow, gentle wobble on pickup in the tray. Respect reduced motion. See `.claude/skills/game-feel`.
+
+## Production
+Parts are vector (SVG source) exported to a texture atlas for PixiJS. Follow `.claude/skills/create-game-assets`: approve one hero part in-game at real scale before drawing the rest, and keep every part in one family. Take a screenshot of a real level after each visual change and compare it with the visual target before showing the owner.

@@ -45,6 +45,8 @@ Follow `docs/ROADMAP.md` phase by phase. Phase 1 (TypeScript and Vite, CI, autom
 
 7. **GitHub safety: never touch existing repositories.** The owner's GitHub account holds other, unrelated projects. Work only in this project's own repository, `BenchmarkCiA/MachineGame` (live at https://benchmarkcia.github.io/MachineGame/). The game itself is still called Kontraptzia. Never push to, modify, rename, archive, delete or change settings of any other repository, and never change account-level settings. If a step seems to need another repository, stop and ask the owner first.
 
+8. **Project files beat external skills.** Skills in `.claude/skills/` came from a third-party collection. If a skill's advice conflicts with this file or `docs/` (for example "realistic" physics tuning, frame-rate-scaled simulation, or switching engine), this project's rules win. Juice and effects are visual only and never touch the simulation.
+
 ## Conventions
 
 - World units: the board is 1000×600 with y pointing down. Positions snap to 5 px and rotations to 15°.
