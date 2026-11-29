@@ -25,7 +25,8 @@ Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
 ## Phase 2: Graphics and sound
 - [ ] Rendering with PixiJS (WebGL) behind a renderer interface. The simulation must stay untouched.
 - [x] Art direction chosen: **Toy Workshop**, see `docs/ART_DIRECTION.md`.
-- [ ] Hero part in game at real scale (trampoline, preview with `?art=toy`), waiting for the owner's approval.
+- [x] Hero part in game at real scale (trampoline), approved by the owner.
+- [ ] All parts, links, overlays and UI in the Toy Workshop style (done behind `?art=toy`, waiting for the owner to play it), then make it the default.
 - [ ] Art direction document, then a coherent illustrated set for all 24 parts, the board and the frame. Use vector source files (SVG) exported to texture atlases.
 - [ ] Animation: squash and stretch on the trampoline, glove spring, gear teeth, mouse run cycle, windmill, bulb glow, lens beam shimmer, a balloon pop burst, rope burn embers, dust puffs on impacts.
 - [ ] Particles for smoke, sparks, confetti on a win, and wind streaks.

@@ -42,4 +42,13 @@ Squash and stretch on the trampoline, spring on the glove, small dust puff on im
 Parts are vector (SVG source) exported to a texture atlas for PixiJS. Follow `.claude/skills/create-game-assets`: approve one hero part in-game at real scale before drawing the rest, and keep every part in one family. Take a screenshot of a real level after each visual change and compare it with the visual target before showing the owner.
 
 ## Work in progress
-The new look is built behind a preview switch: add `?art=toy` to the URL (for example https://benchmarkcia.github.io/MachineGame/?art=toy). Without it the game looks exactly as before. Redrawn so far: board, floor, board frame and the hero part, the trampoline (`toyTrampoline` in `src/render/draw.ts`; the mat dips and rebounds after a bounce). The trampoline has no springs: at real scale a zigzag under the mat read as spikes. When the owner approves the hero part, draw the rest as one family, then make the toy look the default.
+The new look is built behind a preview switch: add `?art=toy` to the URL (for example https://benchmarkcia.github.io/MachineGame/?art=toy). Without it the game looks exactly as before (pixel-checked on every level).
+
+Done in the preview, on the canvas renderer:
+- All 24 parts, the wall, ropes, belts and cables in `src/render/toy.ts`, on the same geometry as the physics bodies. The trampoline (hero part, approved by the owner on 2026-11-29) has no springs: at real scale a zigzag under the mat read as spikes.
+- Board, floor and frame, overlays (selection, hint, beam preview, ranges) and run effects via `ui()` in `src/render/draw.ts`.
+- Page, buttons, goal card, tray and dialogs in `src/style.css` under `.art-toy`.
+
+Deliberate departures from the parts sheet, to keep the colour roles: the scissors body is metal blue (no red handles), the switch knob and windmill hub are yellow (no red). The magnifier stays edge-on because its body is a thin lens. The switch shows its state by lever angle and a filled or hollow lamp, not by colour alone.
+
+Next: the owner plays with `?art=toy`; then make it the default, and move to PixiJS with an atlas built from these drawings.

@@ -331,3 +331,4 @@ const ro = new ResizeObserver(resize); ro.observe(cv);
 setSoundEnabled(S.sound);
 S.placed = []; refresh(); resize(); requestAnimationFrame(frame);
 (window as unknown as { __K: unknown }).__K = S; // debug handle, as in the prototype
+(window as unknown as { __render: unknown }).__render = render; // debug: draw one frame now (used by visual checks)

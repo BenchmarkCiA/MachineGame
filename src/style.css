@@ -61,5 +61,35 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 @media(max-width:820px){.main.many{grid-template-columns:minmax(0,1fr)}.tray.many{display:flex}.tray.many .card{width:84px}.main{grid-template-columns:minmax(0,1fr)}.tray{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;order:2}.tray .lbl{text-align:start}}
 @media(max-width:600px){.logo{font-size:24px}.btn .t{display:none}.btn.play{min-width:64px}.card{width:84px}.card canvas{width:72px;height:48px}.goal h1{font-size:19px}.over h2{font-size:30px}.board{margin:6px 6px 14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-/* Toy Workshop preview (?art=toy), phase 2 work in progress: only the board frame so far. */
+/* Toy Workshop look (?art=toy while phase 2 is in progress; docs/ART_DIRECTION.md, docs/art/).
+   Ink outlines 2.5 px with a hard offset shadow, cream cards on a warm page. */
+.art-toy{color-scheme:light;--bg:#F3E9D8;--panel:#FFFDF8;--panel2:#FBF5EA;--ink:#3A2A1E;--mute:#6B5444;--acc:#FFC83D;--red:#E5484D;--line:#3A2A1E}
+.art-toy .logo svg circle:first-child{fill:#FFC83D;stroke:#3A2A1E;stroke-width:2}
+.art-toy .logo svg g{fill:#3A2A1E}
+.art-toy .lv{border:2.5px solid var(--ink);background:var(--panel)}
+.art-toy .lv.done{background:#2BA59A;color:#fff}
+.art-toy .lv.cur{background:var(--acc);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.art-toy .btn{border:2.5px solid var(--ink);background:var(--panel);box-shadow:0 3px 0 var(--ink);font-weight:600}
+.art-toy .btn:hover{background:var(--panel2)}
+.art-toy .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.art-toy .btn.play{background:#187A70;color:#fff;border-color:var(--ink)}
+.art-toy .btn.play.stop{background:#3E4450;color:#fff;border-color:var(--ink)}
+.art-toy .btn.on{background:var(--acc)}
+.art-toy .btn:focus-visible,.art-toy .lv:focus-visible,.art-toy .card:focus-visible{outline:3px solid #187A70}
+.art-toy .goal{border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
 .art-toy .board{border:10px solid #C98A4B;border-radius:18px;box-shadow:0 0 0 3px #3A2A1E,0 6px 0 3px #3A2A1E}
+.art-toy .banner{background:var(--panel);border:2.5px solid var(--ink);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.art-toy .ptools{background:var(--panel);border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.art-toy .ptools button:hover{background:var(--panel2)}
+.art-toy .ptools .del{color:#C2373C}
+.art-toy .tray{border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.art-toy .card{border:2.5px solid var(--ink);background:var(--bg);border-radius:14px}
+.art-toy .card .c{background:var(--acc);color:var(--ink);border:2px solid var(--ink)}
+.art-toy .card.empty{opacity:1;border-style:dashed;border-color:#A8927A;background:var(--panel2);color:#7A6352}
+.art-toy .card.empty canvas{opacity:.5}
+.art-toy .card.empty .c{background:#E9DCC6;border-color:#A8927A;color:var(--mute)}
+.art-toy .card.armed{background:#FFF1C7;box-shadow:0 0 0 3px var(--acc)}
+.art-toy .help kbd{border:1.5px solid var(--ink)}
+.art-toy .over{background:rgba(58,42,30,.35)}
+.art-toy .over .box{border:2.5px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+.art-toy .over h2{color:#187A70}

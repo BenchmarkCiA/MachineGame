@@ -4,6 +4,7 @@
 import { M } from '../physics/matter';
 import { LENS_RANGE, DEG, H, W, rot } from '../sim/constants';
 import { isLink, makeBodies } from '../parts';
+import { toyBall, toyLink, toyPart, toyRope } from './toy';
 
 /** Optional run-time state for drawPart. */
 export interface DrawState {
@@ -21,28 +22,6 @@ export const art = { toy: false };
 export const T = { ink: '#3A2A1E', wood: '#C98A4B', woodL: '#E3B07A', grain: '#A86B33', red: '#E5484D', yellow: '#FFC83D', teal: '#2BA59A', metal: '#4F7CAC', steel: '#9AA7B4', iron: '#3E4450', wall: '#D9C7A7', hatch: '#B9A27C', board: '#FBF5EA', dot: '#E3D3B8' };
 /** A line width in world units that renders as w CSS pixels whatever the zoom (outlines stay 3 px). */
 export function ink(w = 3) { const m = ctx.getTransform(), dpr = Math.min(window.devicePixelRatio || 1, 2); return w * dpr / (Math.hypot(m.a, m.b) || 1); }
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** Toy Workshop trampoline. Body is 90×16 centred, so the mat's top sits at y = -8.
- *  anim counts 12 → 0 after a bounce: the mat dips, then rebounds a little (visual only). */
-function toyTrampoline(anim: number) {
-  const t = anim ? 1 - anim / 12 : 1;
-  let d = t < 0.75 ? 7 * Math.sin(Math.PI * t / 0.75) : -2.5 * Math.sin(Math.PI * (t - 0.75) / 0.25);
-  if (!anim) d = 0; else if (reducedMotion()) d *= 0.4;
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = T.ink;
-  // legs and feet, spreading a little as the mat squashes
-  const sp = Math.max(0, d) * 0.35;
-  ctx.lineWidth = ink(); ctx.beginPath();
-  for (const s of [-1, 1]) { ctx.moveTo(s * 34, 2); ctx.lineTo(s * (42 + sp), 22); ctx.moveTo(s * (36 + sp), 22); ctx.lineTo(s * (49 + sp), 22); }
-  ctx.stroke();
-  // (no springs: at real scale a zigzag under the mat reads as spikes, which pop balloons)
-  // the mat: teal, rounded ends, top and bottom bend with the dip
-  ctx.fillStyle = T.teal; ctx.lineWidth = ink(); ctx.beginPath();
-  ctx.moveTo(-40, -8); ctx.quadraticCurveTo(0, -8 + 2 * d, 40, -8); ctx.arc(40, -2, 6, -Math.PI / 2, Math.PI / 2);
-  ctx.quadraticCurveTo(0, 4 + 2 * d, -40, 4); ctx.arc(-40, -2, 6, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-}
-
 function toyBg(build: boolean) {
   ctx.fillStyle = T.board; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = T.dot; ctx.globalAlpha = build ? 1 : 0.55;
@@ -57,6 +36,7 @@ export const C = { wood: '#e3a35a', woodD: '#9c6430', woodL: '#f6c98b', steel: '
 export function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 export function shadow(on) { if (on) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4; } else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; } }
 export function drawBall(r, a, kind, color?) {
+  if (art.toy) return toyBall(r, a, kind, color);
   shadow(true);
   const g = ctx.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
   if (kind === 'bowling') { g.addColorStop(0, '#6b5b95'); g.addColorStop(1, '#231b3a'); }
@@ -84,6 +64,7 @@ export function drawPart(p, st?: DrawState) {
   st = st || {};
   const a = st.a != null ? st.a : (p.a || 0) * DEG, sx = p.flip ? -1 : 1;
   ctx.save(); ctx.translate(st.x != null ? st.x : p.x, st.y != null ? st.y : p.y);
+  if (art.toy) { toyPart(p, st, a, sx); ctx.restore(); return; }
   switch (p.type) {
     case 'ball': drawBall(15, a, 'ball', p.color); break;
     case 'bowling': drawBall(20, a, 'bowling'); break;
@@ -104,7 +85,6 @@ export function drawPart(p, st?: DrawState) {
       break;
     }
     case 'trampoline': {
-      if (art.toy) { ctx.rotate(a); toyTrampoline(st.anim || 0); break; }
       ctx.rotate(a); const d = st.anim ? Math.sin(st.anim / 12 * Math.PI) * 7 : 0;
       ctx.strokeStyle = C.steelD; ctx.lineWidth = 4; ctx.lineCap = 'round';
       [-36, 36].forEach(x => { ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x * 1.15, 20); ctx.stroke(); });
@@ -298,6 +278,7 @@ export function drawPart(p, st?: DrawState) {
   ctx.restore();
 }
 export function drawRope(ax, ay, bx, by, L?) {
+  if (art.toy) return toyRope(ax, ay, bx, by, L);
   const d = Math.hypot(bx - ax, by - ay), sag = L && L > d ? Math.sqrt(L * L - d * d) * 0.55 : 0;
   const mx = (ax + bx) / 2, my = (ay + by) / 2 + sag;
   ctx.lineCap = 'round';
@@ -307,6 +288,7 @@ export function drawRope(ax, ay, bx, by, L?) {
 export const PR: Record<string, number> = { gear: 11, mousewheel: 12, windmill: 9, conveyor: 7, fan: 8 };
 export function drawLink(kind, a, b, pa?, pb?, L?, moving?) {
   if (kind === 'rope') return drawRope(a.x, a.y, b.x, b.y, L);
+  if (art.toy) return toyLink(kind, a, b, PR[pa] || 8, PR[pb] || 8, moving);
   if (kind === 'belt') {
     const r1 = PR[pa] || 8, r2 = PR[pb] || 8, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
     ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -326,12 +308,12 @@ export function beamPreview(p, parts) {
   let len = 340;
   for (let l = 14; l <= 340; l += 6) if (M.Query.point(bodies, { x: p.x + d.x * l, y: p.y + d.y * l }).length) { len = l; break; }
   const near = parts.some(q => q.type === 'bulb' && Math.hypot(q.x - p.x, q.y - p.y) <= LENS_RANGE);
-  ctx.strokeStyle = near ? 'rgba(255,200,80,.85)' : 'rgba(200,210,225,.45)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+  ctx.strokeStyle = near ? ui().beamOn : ui().beamOff; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
   ctx.beginPath(); ctx.moveTo(p.x + d.x * 12, p.y + d.y * 12); ctx.lineTo(p.x + d.x * len, p.y + d.y * len); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(p.x + d.x * len, p.y + d.y * len, 4, 0, 7); ctx.fill();
 }
 export function bulbRanges(parts) {
-  ctx.strokeStyle = 'rgba(255,220,120,.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+  ctx.strokeStyle = ui().ranges; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
   for (const q of parts) if (q.type === 'bulb') { ctx.beginPath(); ctx.arc(q.x, q.y, LENS_RANGE, 0, 7); ctx.stroke(); }
   ctx.setLineDash([]);
 }
@@ -372,3 +354,16 @@ export function iconCanvas(t) {
 }
 let ctxStack: CanvasRenderingContext2D[] = [];
 export function drawWith(nc, fn) { ctxStack.push(ctx); ctx = nc; try { fn(); } finally { ctx = ctxStack.pop()!; } }
+
+/** Overlay and effect colours. The classic set is the prototype's exactly. */
+const CLASSIC_UI = {
+  sel: C.acc, bad: '#ff5a5a', hint: '#7fffd4', first: C.acc, mesh: C.acc, cableFar: '#ff5a5a', cableRange: 'rgba(232,116,59,.35)',
+  pulse: (k: number) => `rgba(255,210,63,${k})`, beamOn: 'rgba(255,200,80,.85)', beamOff: 'rgba(200,210,225,.45)', ranges: 'rgba(255,220,120,.45)',
+  pop: (k: number) => `rgba(255,140,190,${k})`, snip: (k: number) => `rgba(255,230,120,${k})`, smoke: (k: number) => `rgba(230,230,230,${k})`,
+};
+const TOY_UI: typeof CLASSIC_UI = {
+  sel: T.red, bad: T.red, hint: '#187A70', first: '#D9A21B', mesh: T.yellow, cableFar: T.red, cableRange: 'rgba(58,42,30,.3)',
+  pulse: (k: number) => `rgba(217,162,27,${k})`, beamOn: '#D9A21B', beamOff: 'rgba(107,84,68,.5)', ranges: 'rgba(217,162,27,.6)',
+  pop: (k: number) => `rgba(43,165,154,${k})`, snip: (k: number) => `rgba(217,162,27,${k})`, smoke: (k: number) => `rgba(154,167,180,${k})`,
+};
+export function ui() { return art.toy ? TOY_UI : CLASSIC_UI; }
