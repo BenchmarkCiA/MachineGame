@@ -84,7 +84,7 @@ All of these have a yellow trigger plate (a sensor). Any dynamic body that touch
 | 15 | קרן אור | bulb + magnifier aimed over a wall | magnifier |
 | ∞ | ארגז חול | everything, 99 of each | all 24 |
 
-## Visual style (prototype)
+## Visual style (prototype; replaced by Toy Workshop, see `docs/ART_DIRECTION.md`)
 - Blueprint-blue board with a fine grid that is stronger in build mode, a wooden frame and a wooden floor strip.
 - Parts are chunky, toy-like illustrations: wood (#e3a35a), rubber red (#ef4b4b), brass (#e9b949), steel (#8fa3bb), signal yellow accent (#ffd23f).
 - Fonts: Secular One for headings and Rubik for body (both support Hebrew).

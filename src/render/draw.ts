@@ -15,8 +15,8 @@ export interface DrawState {
 export let ctx: CanvasRenderingContext2D;
 export function setContext(c: CanvasRenderingContext2D) { ctx = c; }
 
-/** Art style switch. 'toy' is the phase 2 Toy Workshop look (docs/ART_DIRECTION.md), shown
- *  only with ?art=toy while it is being built; parts not redrawn yet keep the old look. */
+/** Art style switch. 'toy' is the Toy Workshop look (docs/ART_DIRECTION.md), the default;
+ *  ?art=classic shows the original prototype look. */
 export const art = { toy: false };
 /** Toy Workshop palette (docs/ART_DIRECTION.md). */
 export const T = { ink: '#3A2A1E', wood: '#C98A4B', woodL: '#E3B07A', grain: '#A86B33', red: '#E5484D', yellow: '#FFC83D', teal: '#2BA59A', metal: '#4F7CAC', steel: '#9AA7B4', iron: '#3E4450', wall: '#D9C7A7', hatch: '#B9A27C', board: '#FBF5EA', dot: '#E3D3B8' };

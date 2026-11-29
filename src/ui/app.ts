@@ -23,7 +23,8 @@ const ok4 = (kind, p) => !!(PARTS[p.type] && PARTS[p.type][LINKS[kind]]);
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const cv = $('cv') as HTMLCanvasElement;
-art.toy = new URLSearchParams(location.search).get('art') === 'toy';
+// Toy Workshop is the default look; ?art=classic shows the original prototype look.
+art.toy = new URLSearchParams(location.search).get('art') !== 'classic';
 document.documentElement.classList.toggle('art-toy', art.toy);
 const renderer = createCanvasRenderer(cv);
 
