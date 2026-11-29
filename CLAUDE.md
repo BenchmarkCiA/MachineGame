@@ -38,7 +38,7 @@ Follow `docs/ROADMAP.md` phase by phase. Phase 1 turns the prototype into a real
 5. **Level data is versioned.** Levels and saved machines are JSON. When a part's behaviour or parameters change, bump the format version and migrate old data. Never break saved sandbox machines silently.
 6. **Keep parts data-driven.** A new part means a definition (bodies, flags like `rotate`, `flip`, `anchor`, `rot`, `elec`), behaviour hooks in the step loop, a renderer, a tray icon, a showcase level and tests. Follow the existing pattern.
 
-7. **GitHub safety: never touch existing repositories.** The owner's GitHub account holds other, unrelated projects. Work only in this project's own repository (`kontraptzia`). Never push to, modify, rename, archive, delete or change settings of any other repository, and never change account-level settings. If a step seems to need another repository, stop and ask the owner first.
+7. **GitHub safety: never touch existing repositories.** The owner's GitHub account holds other, unrelated projects. Work only in this project's own repository, `BenchmarkCiA/MachineGame` (live at https://benchmarkcia.github.io/MachineGame/). The game itself is still called Kontraptzia. Never push to, modify, rename, archive, delete or change settings of any other repository, and never change account-level settings. If a step seems to need another repository, stop and ask the owner first.
 
 ## Conventions
 
