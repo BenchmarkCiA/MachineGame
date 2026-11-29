@@ -6,6 +6,7 @@ import { LINKS, PARTS, allParts, isLink, makeBodies, overlaps } from '../parts';
 import { createSim, type Sim } from '../sim/sim';
 import { LEVELS as LV } from '../levels';
 import { createCanvasRenderer } from '../render/canvas';
+import { art } from '../render/draw';
 import type { View } from '../render/view';
 import { audio, playSound, setSoundEnabled } from './sound';
 import { store } from './storage';
@@ -22,6 +23,8 @@ const ok4 = (kind, p) => !!(PARTS[p.type] && PARTS[p.type][LINKS[kind]]);
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const cv = $('cv') as HTMLCanvasElement;
+art.toy = new URLSearchParams(location.search).get('art') === 'toy';
+document.documentElement.classList.toggle('art-toy', art.toy);
 const renderer = createCanvasRenderer(cv);
 
 const S: UIState = {

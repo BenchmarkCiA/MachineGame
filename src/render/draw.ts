@@ -14,6 +14,45 @@ export interface DrawState {
 export let ctx: CanvasRenderingContext2D;
 export function setContext(c: CanvasRenderingContext2D) { ctx = c; }
 
+/** Art style switch. 'toy' is the phase 2 Toy Workshop look (docs/ART_DIRECTION.md), shown
+ *  only with ?art=toy while it is being built; parts not redrawn yet keep the old look. */
+export const art = { toy: false };
+/** Toy Workshop palette (docs/ART_DIRECTION.md). */
+export const T = { ink: '#3A2A1E', wood: '#C98A4B', woodL: '#E3B07A', grain: '#A86B33', red: '#E5484D', yellow: '#FFC83D', teal: '#2BA59A', metal: '#4F7CAC', steel: '#9AA7B4', iron: '#3E4450', wall: '#D9C7A7', hatch: '#B9A27C', board: '#FBF5EA', dot: '#E3D3B8' };
+/** A line width in world units that renders as w CSS pixels whatever the zoom (outlines stay 3 px). */
+export function ink(w = 3) { const m = ctx.getTransform(), dpr = Math.min(window.devicePixelRatio || 1, 2); return w * dpr / (Math.hypot(m.a, m.b) || 1); }
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Toy Workshop trampoline. Body is 90×16 centred, so the mat's top sits at y = -8.
+ *  anim counts 12 → 0 after a bounce: the mat dips, then rebounds a little (visual only). */
+function toyTrampoline(anim: number) {
+  const t = anim ? 1 - anim / 12 : 1;
+  let d = t < 0.75 ? 7 * Math.sin(Math.PI * t / 0.75) : -2.5 * Math.sin(Math.PI * (t - 0.75) / 0.25);
+  if (!anim) d = 0; else if (reducedMotion()) d *= 0.4;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = T.ink;
+  // legs and feet, spreading a little as the mat squashes
+  const sp = Math.max(0, d) * 0.35;
+  ctx.lineWidth = ink(); ctx.beginPath();
+  for (const s of [-1, 1]) { ctx.moveTo(s * 34, 2); ctx.lineTo(s * (42 + sp), 22); ctx.moveTo(s * (36 + sp), 22); ctx.lineTo(s * (49 + sp), 22); }
+  ctx.stroke();
+  // (no springs: at real scale a zigzag under the mat reads as spikes, which pop balloons)
+  // the mat: teal, rounded ends, top and bottom bend with the dip
+  ctx.fillStyle = T.teal; ctx.lineWidth = ink(); ctx.beginPath();
+  ctx.moveTo(-40, -8); ctx.quadraticCurveTo(0, -8 + 2 * d, 40, -8); ctx.arc(40, -2, 6, -Math.PI / 2, Math.PI / 2);
+  ctx.quadraticCurveTo(0, 4 + 2 * d, -40, 4); ctx.arc(-40, -2, 6, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+}
+
+function toyBg(build: boolean) {
+  ctx.fillStyle = T.board; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = T.dot; ctx.globalAlpha = build ? 1 : 0.55;
+  for (let x = 12.5; x < W; x += 25) for (let y = 12.5; y < 590; y += 25) { ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // wooden floor strip; the physical floor's top is y = 590
+  ctx.fillStyle = T.wood; ctx.fillRect(0, 590, W, 10);
+  ctx.strokeStyle = T.ink; ctx.lineWidth = ink(); ctx.beginPath(); ctx.moveTo(0, 590); ctx.lineTo(W, 590); ctx.stroke();
+}
+
 export const C = { wood: '#e3a35a', woodD: '#9c6430', woodL: '#f6c98b', steel: '#8fa3bb', steelD: '#4b5d75', red: '#ef4b4b', redD: '#a52a2a', brass: '#e9b949', ink: '#0e1a2b', acc: '#ffd23f' };
 export function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 export function shadow(on) { if (on) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4; } else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; } }
@@ -65,6 +104,7 @@ export function drawPart(p, st?: DrawState) {
       break;
     }
     case 'trampoline': {
+      if (art.toy) { ctx.rotate(a); toyTrampoline(st.anim || 0); break; }
       ctx.rotate(a); const d = st.anim ? Math.sin(st.anim / 12 * Math.PI) * 7 : 0;
       ctx.strokeStyle = C.steelD; ctx.lineWidth = 4; ctx.lineCap = 'round';
       [-36, 36].forEach(x => { ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x * 1.15, 20); ctx.stroke(); });
@@ -305,6 +345,7 @@ export function outline(p, color, width?) {
 }
 
 export function drawBg(build) {
+  if (art.toy) return toyBg(build);
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1d3b5f'); g.addColorStop(1, '#14304f');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = build ? 'rgba(160,200,255,.10)' : 'rgba(160,200,255,.05)'; ctx.lineWidth = 1;
