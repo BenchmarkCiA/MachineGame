@@ -3,9 +3,9 @@
 Work phase by phase. Each phase ends with every test green, the game deployed, and a short Hebrew summary for the owner telling them what to try.
 
 ## Phase 0: GitHub (owner + Claude Code, about 30 minutes)
-- [ ] Create the repository and push this package (follow `README.md` → "הקמת GitHub").
-- [ ] Turn on GitHub Pages with Source set to "GitHub Actions".
-- [ ] Confirm `.github/workflows/deploy.yml` ran: tests pass, and the prototype is live at `https://<user>.github.io/<repo>/`.
+- [x] Create the repository and push this package (follow `README.md` → "הקמת GitHub").
+- [x] Turn on GitHub Pages with Source set to "GitHub Actions".
+- [x] Confirm `.github/workflows/deploy.yml` ran: tests pass, and the prototype is live at https://benchmarkcia.github.io/MachineGame/.
 
 ## Phase 1: Real project, same game
 Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
