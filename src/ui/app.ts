@@ -4,7 +4,9 @@ import { M } from '../physics/matter';
 import { CABLE_MAX, H, W } from '../sim/constants';
 import { LINKS, PARTS, allParts, isLink, makeBodies, overlaps } from '../parts';
 import { createSim, type Sim } from '../sim/sim';
-import { LEVELS as LV } from '../levels';
+import { LEVELS } from '../levels';
+import type { Level } from '../sim/types';
+import { loadMyLevels, openChallengeDialog, openLibrary, type LibraryHost, loadMachines } from './library';
 import { createCanvasRenderer } from '../render/canvas';
 import { createPixiRenderer, webglAvailable } from '../render/pixi';
 import { art } from '../render/draw';
@@ -13,9 +15,12 @@ import { getVolumes, isMuted, playSound, setMusic, setVolumes, unlock } from './
 import { getMotionPref, setMotionPref, type MotionPref } from '../render/motion';
 import { store } from './storage';
 
+/** Built-in levels, then the player's own (from the browser). */
+let LV: Level[] = [...LEVELS, ...loadMyLevels()];
+
 /** UI state. Part records are loosely typed here: the UI handles parts and links together. */
 interface UIState {
-  li: number; placed: any[]; placedBy: Record<number, any[]>; mode: 'build' | 'run'; sim: Sim | any; sel: string | null;
+  li: number; placed: any[]; placedBy: Record<string, any[]>; machineId: string | null; pick: Set<string> | null; mode: 'build' | 'run'; sim: Sim | any; sel: string | null;
   drag: any; armed: string | null; rope: any; link: { kind: string; first: string | null } | null; hist: string[];
   done: number[]; speed: number; hint: number; winShown: boolean; idn: number;
   mouse: { x: number; y: number; inside: boolean } | null; kf?: string | null; acc: number; last: number; toast?: { text: string; until: number };
@@ -34,11 +39,19 @@ const usePixi = art.toy && new URLSearchParams(location.search).get('render') !=
 const renderer = usePixi ? createPixiRenderer(cv) : createCanvasRenderer(cv);
 
 const S: UIState = {
-  li: Math.min(store.get('level', 0), LV.length - 1), placed: [], placedBy: {}, mode: 'build', sim: null, sel: null,
+  li: Math.min(store.get('level', 0), LV.length - 1), placed: [], placedBy: {}, machineId: store.get<string | null>('sandboxMachine', null), pick: null, mode: 'build', sim: null, sel: null,
   drag: null, armed: null, rope: null, link: null, hist: [], done: store.get('done', []), speed: 1,
   hint: 0, winShown: false, idn: 1, mouse: null, acc: 0, last: 0,
 };
 const L = () => LV[S.li];
+const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+/** Built-in levels keep their solved state by index (as before); the player's own levels by id. */
+function isDone(i: number) { const l = LV[i]; return l.custom ? store.get<string[]>('doneMy', []).includes(l.id) : S.done.includes(i); }
+function markDone(i: number) {
+  const l = LV[i];
+  if (l.custom) { const d = store.get<string[]>('doneMy', []); if (!d.includes(l.id)) { d.push(l.id); store.set('doneMy', d); } }
+  else if (!S.done.includes(i)) { S.done.push(i); store.set('done', S.done); }
+}
 
 function anchorPos(id): any {
   if (S.mode === 'run' && S.sim && S.sim.byId[id]) { const b = S.sim.byId[id].main; return { x: b.position.x, y: b.position.y }; }
@@ -54,6 +67,7 @@ function view(): View {
     link: S.link ? { kind: S.link.kind, first: S.link.first, mouse: S.mouse, targets: parts.filter(p => ok4(S.link!.kind, p)), focus: S.kf } : null,
     sel: S.sel ? S.placed.find(q => q.id === S.sel) || null : null,
     drag: S.drag ? { part: S.drag.part, orig: S.drag.orig, isNew: S.drag.isNew, bad: S.drag.bad } : null,
+    marked: S.pick ? S.placed.filter(p => S.pick!.has(p.id)) : null,
     hint: S.hint > performance.now() ? L().sol as any[] : null,
   };
 }
@@ -63,7 +77,7 @@ function render() { renderer.frame(view()); }
 function used(type) { return S.placed.filter(p => p.type === type).length; }
 function left(type) { return (L().inv[type] || 0) - used(type); }
 function snapshot() { S.hist.push(JSON.stringify(S.placed)); if (S.hist.length > 80) S.hist.shift(); }
-function save() { S.placedBy[S.li] = S.placed; }
+function save() { S.placedBy[L().id] = S.placed; }
 
 function newPart(type, x, y) {
   const p: any = { id: 'p' + (S.idn++), type, x: Math.round(x / 5) * 5, y: Math.round(y / 5) * 5, a: 0 };
@@ -157,7 +171,8 @@ const ICON: Record<string, string> = {
 const iconCache: Record<string, HTMLCanvasElement> = {};
 const ORDER = ['ramp', 'trampoline', 'ball', 'bowling', 'cannon', 'glove', 'seesaw', 'nail', 'rope', 'fan', 'balloon', 'conveyor', 'domino', 'scissors', 'spikes', 'outlet', 'switch', 'cable', 'bulb', 'magnifier', 'gear', 'belt', 'mousewheel', 'windmill'];
 function buildLevels() {
-  $('levels').innerHTML = LV.map((l, i) => `<button class="lv${S.done.includes(i) ? ' done' : ''}${i === S.li ? ' cur' : ''}" data-i="${i}" title="${l.name}" aria-label="שלב ${i + 1}: ${l.name}">${l.sandbox ? '∞' : i + 1}</button>`).join('');
+  let my = 0;
+  $('levels').innerHTML = LV.map((l, i) => `<button class="lv${isDone(i) ? ' done' : ''}${l.custom ? ' my' : ''}${i === S.li ? ' cur' : ''}" data-i="${i}" title="${esc(l.name)}" aria-label="${l.custom ? 'השלב שלי' : 'שלב ' + (i + 1)}: ${esc(l.name)}">${l.sandbox ? '∞' : l.custom ? '★' + (++my) : i + 1}</button>`).join('');
 }
 function buildTray() {
   const types = ORDER.filter(t => L().inv[t]);
@@ -177,20 +192,60 @@ function buildTray() {
 
 function buildHeader() {
   const l = L();
-  $('lname').textContent = (l.sandbox ? '' : 'שלב ' + (S.li + 1) + ': ') + l.name;
+  $('lname').textContent = (l.sandbox ? '' : l.custom ? 'השלב שלי: ' : 'שלב ' + (S.li + 1) + ': ') + l.name;
   $('lgoal').textContent = l.text; $('ltip').textContent = l.tip;
   const p = $('play'); p.classList.toggle('stop', S.mode === 'run');
   p.innerHTML = (S.mode === 'run' ? ICON.stop : ICON.play) + `<span class="t">${S.mode === 'run' ? 'אפס' : 'הפעל'}</span>`;
   $('speed').classList.toggle('on', S.speed === 2);
   $('hint').style.display = l.sol.length ? '' : 'none';
+  $('libbtn').style.display = l.sandbox ? '' : 'none';
+  const pb = $('pickbar'); pb.hidden = !S.pick;
+  if (S.pick) ($('pickgo') as HTMLButtonElement).textContent = `המשך (${S.pick.size} נבחרו)`;
   $('sndi').innerHTML = isMuted() ? ICON.sndOff : ICON.sndOn;
   const bn = $('banner');
   if (S.toast && S.toast.until > performance.now()) { bn.style.display = 'block'; bn.textContent = S.toast.text; setTimeout(buildHeader, 2600); }
   else if (S.link) { bn.style.display = 'block'; const w = { rope: 'מסמר, כדור או בלון', belt: 'גלגל, טחנה, מסוע או מאוורר', cable: 'שקע, מתג, נורה או מאוורר' }[S.link.kind]; bn.textContent = S.link.first ? 'עכשיו בחר את הנקודה השנייה' : 'בחר נקודת חיבור: ' + w; }
+  else if (S.pick) { bn.style.display = 'block'; bn.textContent = 'סמן את החלקים שהשחקן יצטרך להניח בעצמו'; }
   else if (S.armed) { bn.style.display = 'block'; bn.textContent = 'הקש על הלוח כדי להניח: ' + PARTS[S.armed].name; }
   else bn.style.display = 'none';
 }
-function refresh() { buildLevels(); buildTray(); buildHeader(); placeTools(); setMusic(L().sandbox ? 'sandbox' : 'levels'); }
+function refresh() {
+  buildLevels(); buildTray(); buildHeader(); placeTools(); setMusic(L().sandbox ? 'sandbox' : 'levels');
+  if (L().sandbox) store.set('sandboxDraft', S.placed); // the sandbox survives a reload
+}
+
+/* ---------- machines and challenges (phase 3) ---------- */
+function sandboxIndex() { return LV.findIndex(l => l.sandbox); }
+function togglePick(id: string) {
+  if (!S.pick) return;
+  const p = S.placed.find(q => q.id === id); if (!p) return;
+  if (S.pick.has(id)) S.pick.delete(id); else S.pick.add(id);
+  say(PARTS[p.type].name + (S.pick.has(id) ? ' יוצא מהמכונה' : ' נשאר קבוע') + '. נבחרו ' + S.pick.size + '.');
+  refresh();
+}
+const host: LibraryHost = {
+  sandbox: () => LEVELS.find(l => l.sandbox)!,
+  placed: () => S.placed,
+  setPlaced(p, id) {
+    if (!L().sandbox) loadLevel(sandboxIndex());
+    stop(true); snapshot(); S.placed = p; S.machineId = id; store.set('sandboxMachine', id); S.sel = null; refresh();
+  },
+  currentMachine: () => S.machineId,
+  startPick() {
+    if (!L().sandbox) loadLevel(sandboxIndex());
+    stop(true); S.pick = new Set(); S.sel = null; S.armed = null; S.link = null; refresh(); cv.focus();
+    say('סמן את החלקים שהשחקן יצטרך להניח: לחיצה על חלק, או Tab ואז Enter. בסוף לחץ המשך.');
+  },
+  levelsChanged(openId) {
+    const curId = L().id;
+    LV = [...LEVELS, ...loadMyLevels()];
+    const want = openId ? LV.findIndex(l => l.id === openId) : LV.findIndex(l => l.id === curId);
+    if (want >= 0 && (openId || want !== S.li)) { if (openId) loadLevel(want); else { S.li = want; refresh(); } }
+    else if (want < 0) loadLevel(sandboxIndex());
+    else refresh();
+  },
+  say,
+};
 
 function placeTools() {
   const el = $('ptools'), p = S.mode === 'build' && !S.drag && S.placed.find(q => q.id === S.sel);
@@ -214,7 +269,7 @@ function placeTools() {
 function loadLevel(i) {
   save(); stop(true);
   S.li = i; store.set('level', i);
-  S.placed = S.placedBy[i] || []; S.hist = []; S.sel = null; S.armed = null; S.link = null; S.hint = 0;
+  S.placed = S.placedBy[L().id] || []; S.pick = null; S.hist = []; S.sel = null; S.armed = null; S.link = null; S.hint = 0;
   $('over').style.display = 'none'; refresh();
 }
 
@@ -228,10 +283,10 @@ function stop(silent?) { S.mode = 'build'; S.sim = null; $('over').style.display
 function showWin() {
   S.winShown = true;
   const l = L(), n = S.placed.length, lastLv = S.li >= LV.length - 1;
-  if (!S.done.includes(S.li)) { S.done.push(S.li); store.set('done', S.done); }
+  markDone(S.li);
   $('otitle').textContent = l.sandbox ? 'יפה מאוד!' : 'המכונה עבדה!';
   $('otext').textContent = l.sandbox ? 'הכדור בסל. אפשר להמשיך לבנות.' : `פתרת את "${l.name}" עם ${n} ${n === 1 ? 'חלק' : 'חלקים'}.`;
-  $('obtns').innerHTML = `<button class="btn" data-o="again">${ICON.stop}<span>שוב</span></button>` + (lastLv ? '' : `<button class="btn play" data-o="next"><span>${S.li === LV.length - 2 ? 'לארגז החול' : 'לשלב הבא'}</span></button>`);
+  $('obtns').innerHTML = `<button class="btn" data-o="again">${ICON.stop}<span>שוב</span></button>` + (lastLv ? '' : `<button class="btn play" data-o="next"><span>${LV[S.li + 1].sandbox ? 'לארגז החול' : 'לשלב הבא'}</span></button>`);
   $('over').style.display = 'grid'; buildLevels();
   say($('otitle').textContent + ' ' + $('otext').textContent);
   setTimeout(() => (($('obtns').querySelector('.play') || $('obtns').querySelector('button')) as HTMLElement | null)?.focus(), 50);
@@ -253,6 +308,7 @@ function toWorld(e) { const r = cv.getBoundingClientRect(); return { x: (e.clien
 cv.addEventListener('pointerdown', e => {
   unlock(); if (S.mode !== 'build') return;
   const w = toWorld(e); S.mouse = w;
+  if (S.pick) { const p = hitPart(w.x, w.y, false) || hitRope(w.x, w.y); if (p) togglePick(p.id); return; }
   if (S.link) {
     const p = hitPart(w.x, w.y, true);
     if (p && ok4(S.link.kind, p)) linkPick(p); else S.link = null;
@@ -343,6 +399,13 @@ $('play').addEventListener('click', () => S.mode === 'run' ? stop() : start());
 $('speed').addEventListener('click', () => { S.speed = S.speed === 1 ? 2 : 1; buildHeader(); });
 $('undo').addEventListener('click', undo);
 $('clear').addEventListener('click', () => { if (!S.placed.length) return; stop(true); snapshot(); S.placed = []; S.sel = null; refresh(); });
+$('libbtn').addEventListener('click', () => { if (S.mode === 'run') stop(); openLibrary(host); });
+$('pickgo').addEventListener('click', () => {
+  if (!S.pick || !S.pick.size) { playSound({ k: 'bad' }); S.toast = { text: 'סמן לפחות חלק אחד', until: performance.now() + 2000 }; buildHeader(); return; }
+  const m = loadMachines().find(q => q.id === S.machineId);
+  openChallengeDialog(host, S.pick, m ? m.name : 'השלב שלי', () => { S.pick = null; });
+});
+$('pickno').addEventListener('click', () => { S.pick = null; refresh(); });
 $('hint').addEventListener('click', () => { if (S.mode === 'run') stop(); S.hint = performance.now() + 3500; });
 /* volume panel: effects and music */
 const volp = document.createElement('div'); volp.className = 'volp'; volp.hidden = true;
@@ -371,6 +434,7 @@ window.addEventListener('keydown', e => {
   unlock();
   if ((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('input,textarea,select')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (S.pick && document.activeElement === cv && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (S.sel) togglePick(S.sel); return; }
   if (e.key === ' ' && !((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('button'))) { e.preventDefault(); S.mode === 'run' ? stop() : start(); return; }
   if (e.key === 'Escape') { S.armed = null; S.link = null; S.kf = null; S.sel = null; refresh(); return; }
   if (document.activeElement === cv && S.mode === 'build') {
@@ -392,6 +456,7 @@ function resize() {
   placeTools();
 }
 const ro = new ResizeObserver(resize); ro.observe(cv);
-S.placed = []; refresh(); resize(); requestAnimationFrame(frame);
+S.placedBy.sandbox = store.get<any[]>('sandboxDraft', []);
+S.placed = S.placedBy[L().id] || []; refresh(); resize(); requestAnimationFrame(frame);
 (window as unknown as { __K: unknown }).__K = S; // debug handle, as in the prototype
 (window as unknown as { __render: unknown }).__render = render; // debug: draw one frame now (used by visual checks)

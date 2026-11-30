@@ -97,3 +97,8 @@ Phase 2 of the roadmap replaces the canvas drawing with PixiJS and real illustra
 - Board (focused): Tab / Shift+Tab cycles your placed parts; arrows move (Shift: 20 px), Q/E rotate, F flips, Delete removes, Space runs or resets, Esc cancels, Ctrl+Z undoes.
 - Link tool: Tab cycles the parts that can take this link (fixed ones too), Enter picks the first end, then the second.
 - A polite live region announces what happened (placed, selected, linked, the win).
+
+## My machines and my levels (phase 3)
+- Sandbox: the "המכונות שלי" button saves the board as a named machine (thumbnail, duplicate, delete). The sandbox board itself is kept across reloads.
+- "הפוך לאתגר": open a machine, mark the parts the player must place (links attached to a marked part go with it), then name it. The game runs the test-suite checks (empty board fails, full machine wins, no overlaps) and measures findability in a Web Worker (`src/levels/findWorker.ts`, same grid as CI), with a verdict: 2% and up is fine, under 1% is very hard. Logic: `src/levels/challenge.ts` (tests in `tests/challenge.test.ts`); UI: `src/ui/library.ts`.
+- Saved challenges are versioned level JSON in localStorage (`kontra_myLevels`), validated with `parseLevel` on load, shown as ★1, ★2... after the built-in levels. Solved state for them is kept by id (`kontra_doneMy`).

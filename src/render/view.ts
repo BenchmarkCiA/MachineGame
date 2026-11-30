@@ -19,6 +19,8 @@ export interface BuildView {
   sel: P | null;
   /** A part being dragged: `orig` is the record in `parts` it came from. */
   drag: { part: P; orig: P; isNew: boolean; bad: boolean } | null;
+  /** Parts marked to come out of a machine (sandbox → challenge). */
+  marked?: P[] | null;
   /** The level's solution while the hint is showing. */
   hint: P[] | null;
 }

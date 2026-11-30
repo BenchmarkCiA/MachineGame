@@ -1,0 +1,171 @@
+// The player's library, kept in this browser (localStorage, "kontra_" keys):
+//  - machines: named sandbox machines (the placed parts), with a small thumbnail;
+//  - my levels: challenges made from a machine (versioned level JSON, validated on load).
+// Also the two dialogs: the library itself and "turn into a challenge" (checks + findability).
+import { allParts } from '../parts';
+import { parseLevel, CURRENT_FORMAT } from '../levels/schema';
+import { checkChallenge, makeChallenge, removalSet } from '../levels/challenge';
+import type { AnyPart, Level } from '../sim/types';
+import { drawWith } from '../render/draw';
+import { sceneItems } from '../render/scene';
+import { store } from './storage';
+
+export interface Machine { id: string; name: string; updated: number; formatVersion: number; placed: AnyPart[]; thumb?: string }
+
+/* ---------- storage ---------- */
+export function loadMachines(): Machine[] {
+  const raw = store.get<Machine[]>('machines', []);
+  return Array.isArray(raw) ? raw.filter(m => m && Array.isArray(m.placed)) : [];
+}
+function saveMachines(list: Machine[]) { store.set('machines', list); }
+
+export function loadMyLevels(): Level[] {
+  const raw = store.get<unknown[]>('myLevels', []), out: Level[] = [];
+  for (const r of Array.isArray(raw) ? raw : []) { try { out.push(parseLevel(r)); } catch (e) { console.warn('skipping a saved level that no longer loads', e); } }
+  return out;
+}
+function saveMyLevels(list: Level[]) { store.set('myLevels', list); }
+
+const newId = (p: string) => p + '-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+
+/** A small picture of the board with these parts. */
+export function thumbnail(level: Level, placed: AnyPart[], w = 240): string {
+  const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 0.6);
+  const x = c.getContext('2d')!; const parts = allParts(level, placed);
+  const anchorPos = (id: string) => { const p: any = parts.find(q => q.id === id); return p ? { x: p.x, y: p.y } : null; };
+  drawWith(x, () => {
+    x.setTransform(w / 1000, 0, 0, w / 1000, 0, 0);
+    for (const it of sceneItems({ mode: 'build', parts, anchorPos, link: null, sel: null, drag: null, hint: null })) it.draw();
+  });
+  return c.toDataURL('image/webp', 0.8);
+}
+
+/* ---------- dialogs ---------- */
+export interface LibraryHost {
+  sandbox(): Level;
+  /** Parts currently on the sandbox board. */
+  placed(): AnyPart[];
+  setPlaced(p: AnyPart[], machineId: string | null): void;
+  currentMachine(): string | null;
+  /** Start choosing which parts to take out of the current machine. */
+  startPick(): void;
+  /** The level list changed (a level was added or deleted); optionally open one by id. */
+  levelsChanged(openId?: string): void;
+  say(text: string): void;
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+function dialog(id: string): HTMLDialogElement {
+  let d = document.getElementById(id) as HTMLDialogElement | null;
+  if (!d) { d = document.createElement('dialog'); d.id = id; d.className = 'dlg'; document.body.appendChild(d); }
+  return d;
+}
+
+export function openLibrary(host: LibraryHost) {
+  const d = dialog('lib');
+  const render = () => {
+    const ms = loadMachines(), ls = loadMyLevels(), cur = host.currentMachine();
+    d.innerHTML = `
+      <form method="dialog" class="dlg-head"><h2>המכונות שלי</h2><button class="btn" value="close" aria-label="סגור">✕</button></form>
+      <div class="dlg-row">
+        <label>שם <input id="mname" maxlength="40" value="${esc(cur ? (ms.find(m => m.id === cur)?.name || '') : 'מכונה ' + (ms.length + 1))}"></label>
+        <button class="btn play" data-a="save-new">שמור כמכונה חדשה</button>
+        ${cur ? '<button class="btn" data-a="save">עדכן את המכונה הפתוחה</button>' : ''}
+      </div>
+      <div class="cards">${ms.length ? ms.map(m => `
+        <div class="mcard${m.id === cur ? ' cur' : ''}">
+          ${m.thumb ? `<img src="${m.thumb}" alt="">` : '<div class="nothumb"></div>'}
+          <b>${esc(m.name)}</b><small>${m.placed.length} חלקים</small>
+          <div class="acts">
+            <button class="btn" data-a="open" data-id="${m.id}">פתח</button>
+            <button class="btn" data-a="dup" data-id="${m.id}">שכפל</button>
+            <button class="btn" data-a="del" data-id="${m.id}" aria-label="מחק את ${esc(m.name)}">מחק</button>
+            <button class="btn play" data-a="challenge" data-id="${m.id}">הפוך לאתגר</button>
+          </div>
+        </div>`).join('') : '<p class="empty">עוד אין מכונות שמורות. בנה משהו בארגז החול ושמור אותו כאן.</p>'}</div>
+      <h2>השלבים שלי</h2>
+      <div class="cards">${ls.length ? ls.map(l => `
+        <div class="mcard">
+          <b>${esc(l.name)}</b><small>${Object.values(l.inv).reduce((a, b) => a + (b || 0), 0)} חלקים לשחקן${l.findability != null ? ' · קל למצוא: ' + (l.findability * 100).toFixed(1) + '%' : ''}</small>
+          <div class="acts">
+            <button class="btn play" data-a="play" data-id="${l.id}">שחק</button>
+            <button class="btn" data-a="dellevel" data-id="${l.id}" aria-label="מחק את ${esc(l.name)}">מחק</button>
+          </div>
+        </div>`).join('') : '<p class="empty">כאן יופיעו האתגרים שתיצור ממכונות.</p>'}</div>`;
+  };
+  d.onclick = e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]'); if (!b) return;
+    const a = b.dataset.a, id = b.dataset.id, ms = loadMachines(), name = (d.querySelector('#mname') as HTMLInputElement)?.value.trim() || 'מכונה';
+    if (a === 'save-new' || a === 'save') {
+      const placed = JSON.parse(JSON.stringify(host.placed()));
+      const m: Machine = { id: a === 'save' && host.currentMachine() ? host.currentMachine()! : newId('m'), name, updated: Date.now(), formatVersion: CURRENT_FORMAT, placed, thumb: thumbnail(host.sandbox(), placed) };
+      const i = ms.findIndex(q => q.id === m.id); if (i >= 0) ms[i] = m; else ms.unshift(m);
+      saveMachines(ms); host.setPlaced(placed, m.id); host.say('המכונה נשמרה: ' + name); render();
+    } else if (a === 'open') { const m = ms.find(q => q.id === id); if (m) { host.setPlaced(JSON.parse(JSON.stringify(m.placed)), m.id); d.close(); host.say('נפתחה: ' + m.name); } }
+    else if (a === 'dup') { const m = ms.find(q => q.id === id); if (m) { ms.unshift({ ...m, id: newId('m'), name: m.name + ' (עותק)', updated: Date.now() }); saveMachines(ms); render(); } }
+    else if (a === 'del') { const m = ms.find(q => q.id === id); if (m && confirm(`למחוק את "${m.name}"? אי אפשר לבטל את זה.`)) { saveMachines(ms.filter(q => q.id !== id)); if (host.currentMachine() === id) host.setPlaced(host.placed(), null); render(); } }
+    else if (a === 'challenge') { const m = ms.find(q => q.id === id); if (m) { host.setPlaced(JSON.parse(JSON.stringify(m.placed)), m.id); d.close(); host.startPick(); } }
+    else if (a === 'play') { d.close(); host.levelsChanged(id); }
+    else if (a === 'dellevel') { const ls = loadMyLevels(), l = ls.find(q => q.id === id); if (l && confirm(`למחוק את השלב "${l.name}"? אי אפשר לבטל את זה.`)) { saveMyLevels(ls.filter(q => q.id !== id)); host.levelsChanged(); render(); } }
+  };
+  render(); d.showModal();
+}
+
+/** After picking parts: name the challenge, run the checks, measure findability, save. */
+export function openChallengeDialog(host: LibraryHost, chosen: Set<string>, machineName: string, onDone: () => void) {
+  const d = dialog('chal');
+  const placed = host.placed(), removing = removalSet(placed, chosen);
+  const id = newId('my');
+  d.innerHTML = `
+    <form method="dialog" class="dlg-head"><h2>אתגר חדש</h2><button class="btn" value="close" aria-label="סגור">✕</button></form>
+    <p>${removing.size} חלקים יוצאו מהמכונה ויהיו החלקים של השחקן. כל השאר יהיה קבוע.</p>
+    <div class="dlg-form">
+      <label>שם השלב <input id="cname" maxlength="40" value="${esc(machineName)}"></label>
+      <label>המטרה <input id="ctext" maxlength="80" value="הכנס את הכדור לסל."></label>
+      <label>רמז (לא חובה) <input id="ctip" maxlength="120" value=""></label>
+    </div>
+    <ul class="checks" id="cchecks"><li>בודק...</li></ul>
+    <div id="cfind" class="find"></div>
+    <div class="dlg-row"><button class="btn play" id="csave" disabled>שמור ושחק</button><button class="btn" id="cback">חזור לבחירת חלקים</button></div>`;
+  const meta = () => ({ id, name: (d.querySelector('#cname') as HTMLInputElement).value.trim() || 'השלב שלי', text: (d.querySelector('#ctext') as HTMLInputElement).value.trim() || 'הכנס את הכדור לסל.', tip: (d.querySelector('#ctip') as HTMLInputElement).value.trim() });
+  const L = makeChallenge(host.sandbox(), placed, chosen, meta());
+  const labels: Record<string, [string, string]> = {
+    removed: ['הוצאת לפחות חלק אחד', 'צריך לבחור לפחות חלק אחד להוציא'],
+    empty: ['בלי החלקים שהוצאו, המכונה לא מגיעה לסל', 'גם בלי החלקים שהוצאו הכדור מגיע לסל, אז אין כאן אתגר. הוצא חלק שהמכונה באמת צריכה'],
+    solution: ['המכונה המלאה מגיעה לסל', 'המכונה המלאה לא מגיעה לסל. בדוק אותה בארגז החול לפני שהופכים אותה לאתגר'],
+    overlap: ['אין חלקים שחופפים', 'יש חלקים שחופפים'],
+  };
+  let checksOk = false, share: number | null = null, worker: Worker | null = null;
+  // the checks take a moment (three full runs); let the dialog paint first
+  setTimeout(() => {
+    const r = checkChallenge(L); checksOk = r.ok;
+    (d.querySelector('#cchecks') as HTMLElement).innerHTML = r.checks.map(c => `<li class="${c.ok ? 'ok' : 'bad'}"><span aria-hidden="true">${c.ok ? '✓' : '✗'}</span> ${labels[c.key][c.ok ? 0 : 1]}</li>`).join('');
+    host.say(r.ok ? 'כל הבדיקות עברו. מודד כמה קל למצוא את הפתרון.' : 'יש בדיקה שלא עברה.');
+    if (!r.ok) return;
+    const f = d.querySelector('#cfind') as HTMLElement;
+    f.innerHTML = '<label>מודד כמה קל למצוא את הפתרון <progress id="cprog" max="1" value="0"></progress></label>';
+    worker = new Worker(new URL('../levels/findWorker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = e => {
+      if (e.data.progress != null) { (d.querySelector('#cprog') as HTMLProgressElement).value = e.data.progress; return; }
+      share = e.data.share; worker!.terminate(); worker = null;
+      const pct = (share! * 100).toFixed(1);
+      const verdict = share! >= 0.02 ? 'טוב: מספיק הצבות מנצחות.' : share! >= 0.01 ? 'קשה: מעט הצבות מנצחות. אפשר לשמור, אבל כדאי לשקול להשאיר עוד חלק קבוע.' : 'קשה מאוד: כמעט שום הצבה לא מנצחת. שחקנים כנראה לא ימצאו את זה. כדאי להוציא פחות חלקים או חלק אחר.';
+      f.innerHTML = `<p><b>קל למצוא: ${pct}%</b> מההצבות של החלק הראשון שהוצא מנצחות. ${verdict}</p>`;
+      host.say('קל למצוא: ' + pct + ' אחוז. ' + verdict);
+      (d.querySelector('#csave') as HTMLButtonElement).disabled = false;
+    };
+    worker.onerror = () => { f.innerHTML = '<p>לא הצלחתי למדוד כמה קל למצוא את הפתרון. אפשר לשמור בכל זאת.</p>'; (d.querySelector('#csave') as HTMLButtonElement).disabled = false; };
+    worker.postMessage({ level: JSON.parse(JSON.stringify(L)) });
+  }, 30);
+  d.onclose = () => { if (worker) worker.terminate(); };
+  (d.querySelector('#cback') as HTMLElement).onclick = () => { d.close(); };
+  (d.querySelector('#csave') as HTMLElement).onclick = () => {
+    if (!checksOk) return;
+    const final = makeChallenge(host.sandbox(), placed, chosen, meta());
+    if (share != null) final.findability = Math.round(share * 10000) / 10000;
+    const ls = loadMyLevels(); ls.push(final); saveMyLevels(ls);
+    d.close(); onDone(); host.levelsChanged(final.id); host.say('השלב נשמר: ' + final.name);
+  };
+  d.showModal();
+}

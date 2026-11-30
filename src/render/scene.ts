@@ -48,6 +48,7 @@ function buildItems(v: BuildView, out: Item[]) {
   if ((v.sel && v.sel.type === 'magnifier') || (drag && drag.part.type === 'magnifier')) out.push({ key: 'ranges', sig: null, draw: () => bulbRanges(parts) });
   if (v.sel && !isLink(v.sel.type)) { const sel = v.sel; out.push({ key: 'sel', sig: null, draw: () => outline(sel, ui().sel) }); }
   if (drag) out.push({ key: 'drag', sig: null, draw: () => { if (drag.part.type === 'magnifier' && drag.part.x > 0) beamPreview(drag.part, parts.filter(q => q.id !== drag.orig.id)); drawPart(drag.part); outline(drag.part, drag.bad ? ui().bad : ui().sel, 3); if (art.toy && drag.bad) noSign(drag.part.x, drag.part.y); } });
+  if (v.marked && v.marked.length) { const mk = v.marked; out.push({ key: 'marked', sig: null, draw: () => { for (const p of mk) { if (isLink(p.type)) { const a = anchorPos(p.a), b = anchorPos(p.b); if (a && b) { ctx.save(); ctx.strokeStyle = ui().hint; ctx.lineWidth = 9; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore(); } } else outline(p, ui().hint, 3.5); } } }); }
   if (v.hint) { const sol = v.hint; out.push({ key: 'hint', sig: null, draw: () => { ctx.globalAlpha = .55; for (const p of sol) { if (isLink(p.type)) { const a = sol.find(q => q.id === p.a) || anchorPos(p.a), b = sol.find(q => q.id === p.b) || anchorPos(p.b); if (a && b) drawLink(p.type, a, b); } else { drawPart(p); outline(p, ui().hint, 2); } } ctx.globalAlpha = 1; } }); }
 }
 

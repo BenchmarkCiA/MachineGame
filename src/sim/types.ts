@@ -58,6 +58,10 @@ export interface Level {
   sol: AnyPart[];
   /** Optional findability floor checked by the test suite (share of winning placements). */
   minFindability?: number;
+  /** Made by the player (sandbox machine turned into a challenge); stored in the browser. */
+  custom?: boolean;
+  /** Measured share of winning placements, shown in the editor and level list. */
+  findability?: number;
 }
 
 /** Bodies built for one part. */

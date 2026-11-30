@@ -19,6 +19,7 @@
     <button class="btn" id="undo" title="בטל (Ctrl+Z)"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 7H4V2M4.5 7.5A8 8 0 1 1 4 14"/></svg><span class="t">בטל</span></button>
     <button class="btn" id="clear" title="נקה את כל החלקים"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="t">נקה</span></button>
     <button class="btn" id="hint" title="רמז"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="t">רמז</span></button>
+    <button class="btn" id="libbtn" title="המכונות שלי"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M4 5h6l2 2h8v12H4z"/></svg><span class="t">המכונות שלי</span></button>
     <button class="btn" id="snd" title="צליל"><svg viewBox="0 0 24 24" id="sndi"></svg></button>
   </div>
 </header>
@@ -31,6 +32,7 @@
   <p id="kbhelp" class="sr-only">במקלדת: בחר חלק במגש ולחץ Enter כדי להניח אותו. על הלוח: Tab מעבר בין חלקים, חיצים להזזה, Q ו-E לסיבוב, F להיפוך, Delete למחיקה, רווח להפעלה, Esc לביטול.</p>
   <div class="banner" id="banner"></div>
   <div class="ptools" id="ptools"></div>
+  <div class="pickbar" id="pickbar" hidden><button class="btn play" id="pickgo">המשך</button><button class="btn" id="pickno">ביטול</button></div>
   <div class="over" id="over"><div class="box"><h2 id="otitle">המכונה עבדה!</h2><p id="otext"></p><div class="row" id="obtns"></div></div></div>
 </div>
 </div>
