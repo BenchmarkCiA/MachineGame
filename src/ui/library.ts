@@ -4,10 +4,10 @@
 // Also the two dialogs: the library itself and "turn into a challenge" (checks + findability).
 import { allParts } from '../parts';
 import { parseLevel, CURRENT_FORMAT } from '../levels/schema';
-import { checkChallenge, makeChallenge, removalSet } from '../levels/challenge';
+import { checkChallenge, goalCandidates, makeChallenge, removalSet } from '../levels/challenge';
 import { decodeLevel, encodeLevel } from '../levels/share';
 import { levelFile, machineFile, readKontraptziaFile } from '../levels/files';
-import type { AnyPart, Level } from '../sim/types';
+import type { AnyPart, Level, Part } from '../sim/types';
 import { drawWith } from '../render/draw';
 import { sceneItems } from '../render/scene';
 import { store } from './storage';
@@ -124,11 +124,15 @@ export function openLibrary(host: LibraryHost) {
   render(); d.showModal();
 }
 
-/** After picking parts: name the challenge, run the checks, measure findability, save. */
+/** After picking parts: name the challenge, choose the goal ball, run the checks, measure findability, save. */
 export function openChallengeDialog(host: LibraryHost, chosen: Set<string>, machineName: string, onDone: () => void) {
   const d = dialog('chal');
-  const placed = host.placed(), removing = removalSet(placed, chosen);
+  const placed = host.placed(), removing = removalSet(placed, chosen), sb = host.sandbox();
   const id = newId('my');
+  const cands = goalCandidates(sb, placed, chosen);
+  // default goal: the sandbox's own ball if it is still there, else the first ball, else any ball
+  let goal: string = cands.some(p => p.id === 'b') ? 'b' : cands.length ? cands[0].id : '';
+  const ballName = (p: AnyPart) => (p.type === 'bowling' ? 'כדור באולינג' : 'כדור ' + ({ red: 'אדום', blue: 'כחול' } as Record<string, string>)[(p as any).color || 'red'] || 'כדור');
   d.innerHTML = `
     <form method="dialog" class="dlg-head"><h2>אתגר חדש</h2><button class="btn" value="close" aria-label="סגור">✕</button></form>
     <p>${removing.size} חלקים יוצאו מהמכונה ויהיו החלקים של השחקן. כל השאר יהיה קבוע.</p>
@@ -137,49 +141,86 @@ export function openChallengeDialog(host: LibraryHost, chosen: Set<string>, mach
       <label>המטרה <input id="ctext" maxlength="80" value="הכנס את הכדור לסל."></label>
       <label>רמז (לא חובה) <input id="ctip" maxlength="120" value=""></label>
     </div>
+    <fieldset class="goalpick"><legend>איזה כדור צריך להגיע לסל?</legend>
+      <canvas id="cgoalpic" width="300" height="180" aria-hidden="true"></canvas>
+      <div class="opts">
+        ${cands.map((p, i) => `<label><input type="radio" name="cgoal" value="${esc(p.id)}"${p.id === goal ? ' checked' : ''}> <b class="num">${i + 1}</b> ${ballName(p)}</label>`).join('')}
+        <label><input type="radio" name="cgoal" value=""${goal === '' ? ' checked' : ''}> כל כדור</label>
+      </div>
+    </fieldset>
     <ul class="checks" id="cchecks"><li>בודק...</li></ul>
     <div id="cfind" class="find"></div>
     <div class="dlg-row"><button class="btn play" id="csave" disabled>שמור ושחק</button><button class="btn" id="cback">חזור לבחירת חלקים</button></div>`;
   const meta = () => ({ id, name: (d.querySelector('#cname') as HTMLInputElement).value.trim() || 'השלב שלי', text: (d.querySelector('#ctext') as HTMLInputElement).value.trim() || 'הכנס את הכדור לסל.', tip: (d.querySelector('#ctip') as HTMLInputElement).value.trim() });
-  const L = makeChallenge(host.sandbox(), placed, chosen, meta());
+  const build = () => makeChallenge(sb, placed, chosen, meta(), goal ? [goal] : null);
+
+  // a small picture of the board with a number on each ball that can be the goal; the chosen one gets a flag ring
+  const drawGoalPic = () => {
+    const c = d.querySelector('#cgoalpic') as HTMLCanvasElement, x = c.getContext('2d')!;
+    const img = new Image();
+    img.onload = () => {
+      x.clearRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const k = c.width / 1000;
+      (cands as Part[]).forEach((p, i) => {
+        const px = p.x * k, py = p.y * k, sel = p.id === goal;
+        x.beginPath(); x.arc(px, py, sel ? 13 : 10, 0, 7); x.lineWidth = sel ? 4 : 2; x.strokeStyle = sel ? '#187A70' : '#3A2A1E'; x.stroke();
+        x.fillStyle = '#FFC83D'; x.strokeStyle = '#3A2A1E'; x.lineWidth = 1.5;
+        x.beginPath(); x.arc(px + 12, py - 12, 8, 0, 7); x.fill(); x.stroke();
+        x.fillStyle = '#3A2A1E'; x.font = 'bold 11px Rubik, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(i + 1), px + 12, py - 11.5);
+      });
+    };
+    img.src = thumbnail(sb, placed, 300);
+  };
+
   const labels: Record<string, [string, string]> = {
     removed: ['הוצאת לפחות חלק אחד', 'צריך לבחור לפחות חלק אחד להוציא'],
     empty: ['בלי החלקים שהוצאו, המכונה לא מגיעה לסל', 'גם בלי החלקים שהוצאו הכדור מגיע לסל, אז אין כאן אתגר. הוצא חלק שהמכונה באמת צריכה'],
-    solution: ['המכונה המלאה מגיעה לסל', 'המכונה המלאה לא מגיעה לסל. בדוק אותה בארגז החול לפני שהופכים אותה לאתגר'],
+    solution: ['המכונה המלאה מגיעה לסל', 'המכונה המלאה לא מביאה את הכדור שבחרת לסל. בחר כדור אחר, או בדוק את המכונה בארגז החול'],
     overlap: ['אין חלקים שחופפים', 'יש חלקים שחופפים'],
+    ownball: ['השחקן לא יכול פשוט לזרוק כדור משלו לסל', 'השחקן מקבל כדור, וכל כדור נחשב, אז הוא יוכל פשוט להפיל כדור משלו לסל. בחר כדור מטרה מסוים'],
   };
-  let checksOk = false, share: number | null = null, worker: Worker | null = null;
-  // the checks take a moment (three full runs); let the dialog paint first
-  setTimeout(() => {
-    const r = checkChallenge(L); checksOk = r.ok;
-    (d.querySelector('#cchecks') as HTMLElement).innerHTML = r.checks.map(c => `<li class="${c.ok ? 'ok' : 'bad'}"><span aria-hidden="true">${c.ok ? '✓' : '✗'}</span> ${labels[c.key][c.ok ? 0 : 1]}</li>`).join('');
-    host.say(r.ok ? 'כל הבדיקות עברו. מודד כמה קל למצוא את הפתרון.' : 'יש בדיקה שלא עברה.');
-    if (!r.ok) return;
-    const f = d.querySelector('#cfind') as HTMLElement;
-    f.innerHTML = '<label>מודד כמה קל למצוא את הפתרון <progress id="cprog" max="1" value="0"></progress></label>';
-    worker = new Worker(new URL('../levels/findWorker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = e => {
-      if (e.data.progress != null) { (d.querySelector('#cprog') as HTMLProgressElement).value = e.data.progress; return; }
-      share = e.data.share; worker!.terminate(); worker = null;
-      const pct = (share! * 100).toFixed(1);
-      const verdict = share! >= 0.02 ? 'טוב: מספיק הצבות מנצחות.' : share! >= 0.01 ? 'קשה: מעט הצבות מנצחות. אפשר לשמור, אבל כדאי לשקול להשאיר עוד חלק קבוע.' : 'קשה מאוד: כמעט שום הצבה לא מנצחת. שחקנים כנראה לא ימצאו את זה. כדאי להוציא פחות חלקים או חלק אחר.';
-      f.innerHTML = `<p><b>קל למצוא: ${pct}%</b> מההצבות של החלק הראשון שהוצא מנצחות. ${verdict}</p>`;
-      host.say('קל למצוא: ' + pct + ' אחוז. ' + verdict);
-      (d.querySelector('#csave') as HTMLButtonElement).disabled = false;
-    };
-    worker.onerror = () => { f.innerHTML = '<p>לא הצלחתי למדוד כמה קל למצוא את הפתרון. אפשר לשמור בכל זאת.</p>'; (d.querySelector('#csave') as HTMLButtonElement).disabled = false; };
-    worker.postMessage({ level: JSON.parse(JSON.stringify(L)) });
-  }, 30);
-  d.onclose = () => { if (worker) worker.terminate(); };
+  let checksOk = false, share: number | null = null, worker: Worker | null = null, run = 0;
+  const save = d.querySelector('#csave') as HTMLButtonElement, f = d.querySelector('#cfind') as HTMLElement;
+
+  const runChecks = () => {
+    const my = ++run; checksOk = false; share = null; save.disabled = true; f.innerHTML = '';
+    if (worker) { worker.terminate(); worker = null; }
+    (d.querySelector('#cchecks') as HTMLElement).innerHTML = '<li>בודק...</li>';
+    // the checks take a moment (three full runs); let the dialog paint first
+    setTimeout(() => {
+      if (my !== run) return;
+      const L = build(), r = checkChallenge(L); checksOk = r.ok;
+      (d.querySelector('#cchecks') as HTMLElement).innerHTML = r.checks.map(c => `<li class="${c.ok ? 'ok' : 'bad'}"><span aria-hidden="true">${c.ok ? '✓' : '✗'}</span> ${labels[c.key][c.ok ? 0 : 1]}</li>`).join('');
+      host.say(r.ok ? 'כל הבדיקות עברו. מודד כמה קל למצוא את הפתרון.' : 'יש בדיקה שלא עברה.');
+      if (!r.ok) return;
+      f.innerHTML = '<label>מודד כמה קל למצוא את הפתרון <progress id="cprog" max="1" value="0"></progress></label>';
+      const w = worker = new Worker(new URL('../levels/findWorker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = e => {
+        if (my !== run) return;
+        if (e.data.progress != null) { (d.querySelector('#cprog') as HTMLProgressElement).value = e.data.progress; return; }
+        share = e.data.share; w.terminate(); worker = null;
+        const pct = (share! * 100).toFixed(1);
+        const verdict = share! >= 0.02 ? 'טוב: מספיק הצבות מנצחות.' : share! >= 0.01 ? 'קשה: מעט הצבות מנצחות. אפשר לשמור, אבל כדאי לשקול להשאיר עוד חלק קבוע.' : 'קשה מאוד: כמעט שום הצבה לא מנצחת. שחקנים כנראה לא ימצאו את זה. כדאי להוציא פחות חלקים או חלק אחר.';
+        f.innerHTML = `<p><b>קל למצוא: ${pct}%</b> מההצבות של החלק הראשון שהוצא מנצחות. ${verdict}</p>`;
+        host.say('קל למצוא: ' + pct + ' אחוז. ' + verdict);
+        save.disabled = false;
+      };
+      w.onerror = () => { if (my !== run) return; f.innerHTML = '<p>לא הצלחתי למדוד כמה קל למצוא את הפתרון. אפשר לשמור בכל זאת.</p>'; save.disabled = false; };
+      w.postMessage({ level: JSON.parse(JSON.stringify(L)) });
+    }, 30);
+  };
+
+  d.querySelectorAll<HTMLInputElement>('input[name=cgoal]').forEach(r => r.addEventListener('change', () => { goal = r.value; drawGoalPic(); runChecks(); }));
+  d.onclose = () => { run++; if (worker) worker.terminate(); };
   (d.querySelector('#cback') as HTMLElement).onclick = () => { d.close(); };
-  (d.querySelector('#csave') as HTMLElement).onclick = () => {
+  save.onclick = () => {
     if (!checksOk) return;
-    const final = makeChallenge(host.sandbox(), placed, chosen, meta());
+    const final = build();
     if (share != null) final.findability = Math.round(share * 10000) / 10000;
     const ls = loadMyLevels(); ls.push(final); saveMyLevels(ls);
     d.close(); onDone(); host.levelsChanged(final.id); host.say('השלב נשמר: ' + final.name);
   };
-  d.showModal();
+  d.showModal(); drawGoalPic(); runChecks();
 }
 
 /* ---------- sharing and files ---------- */

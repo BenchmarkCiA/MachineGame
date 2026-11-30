@@ -17,7 +17,14 @@ export function removalSet(placed: AnyPart[], chosen: Iterable<string>): Set<str
   return out;
 }
 
-export function makeChallenge(sandbox: Level, placed: AnyPart[], chosen: Iterable<string>, meta: ChallengeMeta): Level {
+/** Parts that can be the goal: balls that stay fixed (a ball the player places gets a new id). */
+export function goalCandidates(sandbox: Level, placed: AnyPart[], chosen: Iterable<string>): AnyPart[] {
+  const remove = removalSet(placed, chosen);
+  return [...sandbox.fixed, ...placed].filter(p => (p.type === 'ball' || p.type === 'bowling') && !remove.has(p.id));
+}
+
+/** goalIds: the ball(s) that must reach the basket; empty or null means any ball counts. */
+export function makeChallenge(sandbox: Level, placed: AnyPart[], chosen: Iterable<string>, meta: ChallengeMeta, goalIds?: string[] | null): Level {
   const remove = removalSet(placed, chosen);
   const fixed: AnyPart[] = sandbox.fixed.map(p => ({ ...p }));
   const sol: AnyPart[] = [];
@@ -26,14 +33,15 @@ export function makeChallenge(sandbox: Level, placed: AnyPart[], chosen: Iterabl
   for (const p of sol) inv[p.type] = (inv[p.type] || 0) + 1;
   return parseLevel({
     formatVersion: CURRENT_FORMAT, id: meta.id, name: meta.name, text: meta.text, tip: meta.tip,
-    goal: { ...sandbox.goal }, fixed, inv, sol, custom: true,
+    goal: goalIds && goalIds.length ? { kinds: [...new Set([...sandbox.goal.kinds, ...fixed.filter(p => goalIds.includes(p.id)).map(p => p.type)])], ids: [...goalIds] } : { ...sandbox.goal },
+    fixed, inv, sol, custom: true,
   });
 }
 
 export interface CheckResult {
   ok: boolean;
   /** Each check, in the same terms as the test suite. */
-  checks: { key: 'removed' | 'empty' | 'solution' | 'overlap'; ok: boolean }[];
+  checks: { key: 'removed' | 'empty' | 'solution' | 'overlap' | 'ownball'; ok: boolean }[];
 }
 
 /** The same checks the test suite runs on built-in levels (tests/levels.test.ts). */
@@ -44,6 +52,8 @@ export function checkChallenge(L: Level, steps = 900): CheckResult {
     { key: 'empty', ok: !wins(L, [], steps) },
     { key: 'solution', ok: wins(L, L.sol, steps) },
     { key: 'overlap', ok: !L.sol.some(p => !isLink(p) && overlaps(p as Part, all)) },
+    // shortcut: if any ball counts and the player gets a ball, they could drop their own ball in the basket
+    { key: 'ownball', ok: !!(L.goal.ids && L.goal.ids.length) || !L.sol.some(p => L.goal.kinds.includes(p.type)) },
   ];
   return { ok: checks.every(c => c.ok), checks };
 }

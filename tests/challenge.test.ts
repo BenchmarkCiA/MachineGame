@@ -49,3 +49,30 @@ describe('sandbox machine to challenge', () => {
     expect(parseLevel(JSON.parse(JSON.stringify(C)))).toEqual(C);
   });
 });
+
+import { goalCandidates } from '../src/levels/challenge';
+describe('goal ball', () => {
+  const L7 = byId('07-chain-reaction');
+  it('lists the fixed balls that stay, not the ones taken out', () => {
+    const extra = [...L7.sol, { id: 'pb', type: 'ball' as const, x: 600, y: 100 }];
+    expect(goalCandidates(asSandbox(L7), extra, ['s1']).map(p => p.id)).toEqual(['b', 's', 'pb']);
+    expect(goalCandidates(asSandbox(L7), extra, ['pb']).map(p => p.id)).toEqual(['b', 's']);
+  });
+  it('a chosen goal ball becomes goal.ids and the level still checks out', () => {
+    const C = makeChallenge(asSandbox(L7), L7.sol, ['s1'], meta, ['b']);
+    expect(C.goal.ids).toEqual(['b']);
+    expect(checkChallenge(C).ok).toBe(true);
+  });
+  it('the wrong goal ball makes the solution fail', () => {
+    const C = makeChallenge(asSandbox(L7), L7.sol, ['s1'], meta, ['s']); // the blue ball never reaches the basket
+    expect(checkChallenge(C).checks.find(c => c.key === 'solution')!.ok).toBe(false);
+  });
+  it('any-ball goal plus a ball in the inventory is flagged as a shortcut', () => {
+    const SB = { ...byId('sandbox'), fixed: L7.fixed, goal: { kinds: ['ball'] } };
+    const placed = [...L7.sol, { id: 'pb', type: 'ball' as const, x: 600, y: 100 }];
+    const any = makeChallenge(SB, placed, ['s1', 'pb'], meta);
+    expect(checkChallenge(any).checks.find(c => c.key === 'ownball')!.ok).toBe(false);
+    const pinned = makeChallenge(SB, placed, ['s1', 'pb'], meta, ['b']);
+    expect(checkChallenge(pinned).checks.find(c => c.key === 'ownball')!.ok).toBe(true);
+  });
+});

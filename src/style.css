@@ -144,3 +144,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 .art-toy .pickbar{border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
 .art-toy .lv.my{border-style:dashed}
 .dlg #surl{width:100%;font:13px/1.4 monospace;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+.goalpick{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.art-toy .goalpick{border:2px solid var(--ink)}
+.goalpick legend{font-weight:600;padding:0 6px}
+.goalpick canvas{width:300px;max-width:100%;border-radius:8px}
+.goalpick .opts{display:grid;gap:6px}
+.goalpick .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#FFC83D;border:1.5px solid #3A2A1E;color:#3A2A1E;font-size:12px}
