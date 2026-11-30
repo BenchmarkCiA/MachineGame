@@ -30,7 +30,7 @@ Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
 - [ ] Art direction document, then a coherent illustrated set for all 24 parts, the board and the frame. Use vector source files (SVG) exported to texture atlases.
 - [x] Animation: squash and stretch on the trampoline, glove spring, gear teeth, mouse run cycle, windmill, bulb glow, lens beam shimmer, balloon pop burst, rope burn embers, dust puffs on impacts.
 - [x] Particles for smoke, sparks, confetti on a win, and wind streaks (`src/render/fx.ts`).
-- [ ] Sound with Howler.js: real recorded or produced effects per part, a light music loop per mode, and a volume setting.
+- [x] Sound with Howler.js: our own produced effects per part (`scripts/make-sounds.mjs`, `npm run sounds`, no samples or downloads), a music loop for levels and one for the sandbox, and separate volumes for effects and music.
 - [x] Polish: board shake on the cannon (off with reduced motion); win sequence with rings and confetti from the basket.
 - [ ] Accessibility: full keyboard play, colour-blind-safe signals (not colour alone), adjustable motion.
 

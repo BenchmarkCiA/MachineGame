@@ -8,14 +8,14 @@ import { LEVELS as LV } from '../levels';
 import { createCanvasRenderer } from '../render/canvas';
 import { art } from '../render/draw';
 import type { View } from '../render/view';
-import { audio, playSound, setSoundEnabled } from './sound';
+import { getVolumes, isMuted, playSound, setMusic, setVolumes, unlock } from './sound';
 import { store } from './storage';
 
 /** UI state. Part records are loosely typed here: the UI handles parts and links together. */
 interface UIState {
   li: number; placed: any[]; placedBy: Record<number, any[]>; mode: 'build' | 'run'; sim: Sim | any; sel: string | null;
   drag: any; armed: string | null; rope: any; link: { kind: string; first: string | null } | null; hist: string[];
-  done: number[]; speed: number; sound: boolean; hint: number; winShown: boolean; idn: number;
+  done: number[]; speed: number; hint: number; winShown: boolean; idn: number;
   mouse: { x: number; y: number; inside: boolean } | null; acc: number; last: number; toast?: { text: string; until: number };
 }
 /** Can part p be an endpoint of a link of this kind? */
@@ -30,7 +30,7 @@ const renderer = createCanvasRenderer(cv);
 
 const S: UIState = {
   li: Math.min(store.get('level', 0), LV.length - 1), placed: [], placedBy: {}, mode: 'build', sim: null, sel: null,
-  drag: null, armed: null, rope: null, link: null, hist: [], done: store.get('done', []), speed: 1, sound: store.get('sound', true),
+  drag: null, armed: null, rope: null, link: null, hist: [], done: store.get('done', []), speed: 1,
   hint: 0, winShown: false, idn: 1, mouse: null, acc: 0, last: 0,
 };
 const L = () => LV[S.li];
@@ -135,14 +135,14 @@ function buildHeader() {
   p.innerHTML = (S.mode === 'run' ? ICON.stop : ICON.play) + `<span class="t">${S.mode === 'run' ? 'אפס' : 'הפעל'}</span>`;
   $('speed').classList.toggle('on', S.speed === 2);
   $('hint').style.display = l.sol.length ? '' : 'none';
-  $('sndi').innerHTML = S.sound ? ICON.sndOn : ICON.sndOff;
+  $('sndi').innerHTML = isMuted() ? ICON.sndOff : ICON.sndOn;
   const bn = $('banner');
   if (S.toast && S.toast.until > performance.now()) { bn.style.display = 'block'; bn.textContent = S.toast.text; setTimeout(buildHeader, 2600); }
   else if (S.link) { bn.style.display = 'block'; const w = { rope: 'מסמר, כדור או בלון', belt: 'גלגל, טחנה, מסוע או מאוורר', cable: 'שקע, מתג, נורה או מאוורר' }[S.link.kind]; bn.textContent = S.link.first ? 'עכשיו בחר את הנקודה השנייה' : 'בחר נקודת חיבור: ' + w; }
   else if (S.armed) { bn.style.display = 'block'; bn.textContent = 'הקש על הלוח כדי להניח: ' + PARTS[S.armed].name; }
   else bn.style.display = 'none';
 }
-function refresh() { buildLevels(); buildTray(); buildHeader(); placeTools(); }
+function refresh() { buildLevels(); buildTray(); buildHeader(); placeTools(); setMusic(L().sandbox ? 'sandbox' : 'levels'); }
 
 function placeTools() {
   const el = $('ptools'), p = S.mode === 'build' && !S.drag && S.placed.find(q => q.id === S.sel);
@@ -172,7 +172,7 @@ function loadLevel(i) {
 
 /* ---------- run ---------- */
 function start() {
-  audio(); S.sel = null; S.armed = null; S.link = null;
+  unlock(); S.sel = null; S.armed = null; S.link = null;
   S.sim = createSim(L(), S.placed); S.mode = 'run'; S.winShown = false; S.acc = 0; S.last = performance.now();
   refresh();
 }
@@ -201,7 +201,7 @@ function frame(now) {
 function toWorld(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom }; }
 
 cv.addEventListener('pointerdown', e => {
-  audio(); if (S.mode !== 'build') return;
+  unlock(); if (S.mode !== 'build') return;
   const w = toWorld(e); S.mouse = w;
   if (S.link) {
     const p = hitPart(w.x, w.y, true), kind = S.link.kind;
@@ -252,7 +252,7 @@ window.addEventListener('pointerup', () => {
   refresh();
 });
 $('tray').addEventListener('pointerdown', e => {
-  const c = (e.target as HTMLElement).closest<HTMLElement>('.card'); if (!c || S.mode !== 'build') return; audio();
+  const c = (e.target as HTMLElement).closest<HTMLElement>('.card'); if (!c || S.mode !== 'build') return; unlock();
   const t = c.dataset.t!; if (left(t) <= 0) { playSound({ k: 'bad' }); return; }
   e.preventDefault();
   if (isLink(t)) { S.link = S.link && S.link.kind === t ? null : { kind: t, first: null }; S.armed = null; S.sel = null; refresh(); return; }
@@ -302,7 +302,19 @@ $('speed').addEventListener('click', () => { S.speed = S.speed === 1 ? 2 : 1; bu
 $('undo').addEventListener('click', undo);
 $('clear').addEventListener('click', () => { if (!S.placed.length) return; stop(true); snapshot(); S.placed = []; S.sel = null; refresh(); });
 $('hint').addEventListener('click', () => { if (S.mode === 'run') stop(); S.hint = performance.now() + 3500; });
-$('snd').addEventListener('click', () => { S.sound = !S.sound; setSoundEnabled(S.sound); store.set('sound', S.sound); buildHeader(); });
+/* volume panel: effects and music */
+const volp = document.createElement('div'); volp.className = 'volp'; volp.hidden = true;
+volp.innerHTML = '<label>צלילים <input type="range" min="0" max="100" step="5" id="vsfx" aria-label="עוצמת הצלילים"></label><label>מוזיקה <input type="range" min="0" max="100" step="5" id="vmus" aria-label="עוצמת המוזיקה"></label>';
+$('snd').parentElement!.appendChild(volp);
+const vsfx = volp.querySelector('#vsfx') as HTMLInputElement, vmus = volp.querySelector('#vmus') as HTMLInputElement;
+const showVol = () => { const v = getVolumes(); vsfx.value = String(Math.round(v.sfx * 100)); vmus.value = String(Math.round(v.music * 100)); };
+vsfx.addEventListener('input', () => { setVolumes({ sfx: +vsfx.value / 100 }); buildHeader(); });
+vsfx.addEventListener('change', () => playSound({ k: 'place' }));
+vmus.addEventListener('input', () => { setVolumes({ music: +vmus.value / 100 }); buildHeader(); });
+$('snd').setAttribute('aria-expanded', 'false');
+$('snd').addEventListener('click', e => { e.stopPropagation(); unlock(); volp.hidden = !volp.hidden; $('snd').setAttribute('aria-expanded', String(!volp.hidden)); if (!volp.hidden) showVol(); });
+document.addEventListener('pointerdown', e => { if (!volp.hidden && !volp.contains(e.target as Node) && !$('snd').contains(e.target as Node)) { volp.hidden = true; $('snd').setAttribute('aria-expanded', 'false'); } });
+document.addEventListener('pointerdown', unlock, { capture: true });
 $('obtns').addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!b) return;
   if (b.dataset.o === 'next') loadLevel(S.li + 1); else { stop(); }
@@ -310,6 +322,7 @@ $('obtns').addEventListener('click', e => {
 function undo() { if (S.mode === 'run') stop(true); const h = S.hist.pop(); if (h != null) { S.placed = JSON.parse(h); S.sel = null; } refresh(); }
 
 window.addEventListener('keydown', e => {
+  unlock();
   if ((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('input,textarea')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.key === ' ' && !((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('button'))) { e.preventDefault(); S.mode === 'run' ? stop() : start(); return; }
@@ -329,7 +342,6 @@ function resize() {
   placeTools();
 }
 const ro = new ResizeObserver(resize); ro.observe(cv);
-setSoundEnabled(S.sound);
 S.placed = []; refresh(); resize(); requestAnimationFrame(frame);
 (window as unknown as { __K: unknown }).__K = S; // debug handle, as in the prototype
 (window as unknown as { __render: unknown }).__render = render; // debug: draw one frame now (used by visual checks)
