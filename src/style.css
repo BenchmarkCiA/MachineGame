@@ -93,3 +93,6 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 .art-toy .over{background:rgba(58,42,30,.35)}
 .art-toy .over .box{border:2.5px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
 .art-toy .over h2{color:#187A70}
+.art-toy .card:not(.empty):active canvas{animation:toy-wobble .35s ease-out}
+@keyframes toy-wobble{0%{transform:rotate(0) scale(1)}30%{transform:rotate(-6deg) scale(1.08)}60%{transform:rotate(4deg) scale(1.03)}100%{transform:rotate(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.art-toy .card:not(.empty):active canvas{animation:none}}

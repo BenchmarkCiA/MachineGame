@@ -51,4 +51,12 @@ Where it lives, on the canvas renderer:
 
 Deliberate departures from the parts sheet, to keep the colour roles: the scissors body is metal blue (no red handles), the switch knob and windmill hub are yellow (no red). The magnifier stays edge-on because its body is a thin lens. The switch shows its state by lever angle and a filled or hollow lamp, not by colour alone.
 
-Next: PixiJS renderer with an atlas built from these drawings, then animation and particles (ROADMAP phase 2).
+Motion and effects (visual only, `src/render/fx.ts` reads the simulation and never writes to it; reduced motion means no shake and fewer, gentler particles):
+- dust puff where a moving body hits something (sharp velocity change);
+- cannon: short board shake and yellow muzzle sparks;
+- balloon pop: teal shreds;
+- win: palette confetti from the basket;
+- trampoline squash and rebound, springy glove punch (ease-out-back), slow bulb glow pulse;
+- tray: a part card wobbles when you pick it up (CSS).
+
+Next: PixiJS renderer with an atlas built from these drawings; more animation (mouse run cycle, rope burn embers, wind streaks).

@@ -1,16 +1,23 @@
 // The canvas renderer from the prototype, behind the Renderer interface.
 import { CABLE_MAX, W } from '../sim/constants';
 import { isLink } from '../parts';
-import { ui, beamPreview, bulbRanges, ctx, drawBall, drawBg, drawLink, drawPart, drawRope, iconCanvas, outline, setContext } from './draw';
+import { ui, art, T, beamPreview, bulbRanges, ctx, drawBall, drawBg, drawLink, drawPart, drawRope, iconCanvas, outline, setContext } from './draw';
+import { createJuice } from './fx';
 import type { BuildView, Renderer, RunView, View } from './view';
 
 export function createCanvasRenderer(cv: HTMLCanvasElement): Renderer {
   setContext(cv.getContext('2d')!);
+  const juice = createJuice(); // Toy Workshop only: the classic look stays exactly as it was
   return {
     frame(view: View) {
       const s = cv.width / W; ctx.setTransform(s, 0, 0, s, 0, 0);
+      const fx = art.toy && view.mode === 'run';
+      if (!fx) juice.clear();
+      const shake = fx ? juice.update(view.sim) : { x: 0, y: 0 };
+      if (shake.x || shake.y) { ctx.fillStyle = T.board; ctx.fillRect(-20, -20, W + 40, 640); ctx.translate(shake.x, shake.y); }
       drawBg(view.mode === 'build');
       if (view.mode === 'build') drawBuild(view); else drawRun(view);
+      if (fx) juice.draw();
     },
     icon: iconCanvas,
   };

@@ -75,7 +75,9 @@ export function toyPart(p: any, st: any, a: number, sx: number) {
 
     case 'glove': {
       ctx.rotate(a); ctx.scale(sx, 1);
-      const t = st.anim || 0, ext = t > 12 ? (18 - t) / 6 * 62 : t / 12 * 62;
+      // springy punch: shoots out with a small overshoot (ease-out-back), then retracts
+      const t = st.anim || 0, back = (k: number) => 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2);
+      const ext = t > 12 ? (reducedMotion() ? (18 - t) / 6 : back((18 - t) / 6)) * 62 : t / 12 * 62;
       const len = 6 + ext, n = 7, pts: number[][] = [[21, 0]];
       for (let i = 1; i <= n; i++) pts.push([21 + len * i / n, (i % 2 ? -7 : 7) * (i === n ? 0 : 1)]);
       line(pts, 3);
@@ -191,7 +193,8 @@ export function toyPart(p: any, st: any, a: number, sx: number) {
 
     case 'bulb': {
       if (st.lit) {
-        ctx.fillStyle = 'rgba(255,200,61,.16)'; circ(0, -8, 58); ctx.fill(); circ(0, -8, 36); ctx.fill();
+        const glow = reducedMotion() ? 0 : Math.sin((st.t || 0) * 0.12) * 0.05; // slow, gentle pulse
+        ctx.fillStyle = `rgba(255,200,61,${0.16 + glow})`; circ(0, -8, 58); ctx.fill(); circ(0, -8, 36); ctx.fill();
         ctx.strokeStyle = T.yellow; ctx.lineWidth = ink(3); ctx.lineCap = 'round'; ctx.beginPath();
         for (const an of [-Math.PI / 2, -Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8, Math.PI, 0]) { ctx.moveTo(Math.cos(an) * 17, -8 + Math.sin(an) * 17); ctx.lineTo(Math.cos(an) * 23, -8 + Math.sin(an) * 23); }
         ctx.stroke();

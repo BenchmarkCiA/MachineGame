@@ -28,10 +28,10 @@ Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
 - [x] Hero part in game at real scale (trampoline), approved by the owner.
 - [x] All parts, links, overlays and UI in the Toy Workshop style; the default look since 2026-11-29 (`?art=classic` shows the old look).
 - [ ] Art direction document, then a coherent illustrated set for all 24 parts, the board and the frame. Use vector source files (SVG) exported to texture atlases.
-- [ ] Animation: squash and stretch on the trampoline, glove spring, gear teeth, mouse run cycle, windmill, bulb glow, lens beam shimmer, a balloon pop burst, rope burn embers, dust puffs on impacts.
-- [ ] Particles for smoke, sparks, confetti on a win, and wind streaks.
+- [ ] Animation: done: squash and stretch on the trampoline, glove spring, gear teeth, windmill, bulb glow, lens beam shimmer, balloon pop burst, dust puffs on impacts. Still to do: mouse run cycle, rope burn embers.
+- [x] Particles for smoke, sparks, confetti on a win, and wind streaks (`src/render/fx.ts`).
 - [ ] Sound with Howler.js: real recorded or produced effects per part, a light music loop per mode, and a volume setting.
-- [ ] Polish: camera shake on the cannon (respect reduced motion), a satisfying win sequence.
+- [ ] Polish: done: board shake on the cannon (off with reduced motion), confetti on a win. Still to do: a fuller win sequence.
 - [ ] Accessibility: full keyboard play, colour-blind-safe signals (not colour alone), adjustable motion.
 
 ## Phase 3: Level editor and sharing (no server yet)
