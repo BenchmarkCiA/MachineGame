@@ -308,7 +308,8 @@ export function beamPreview(p, parts) {
   let len = 340;
   for (let l = 14; l <= 340; l += 6) if (M.Query.point(bodies, { x: p.x + d.x * l, y: p.y + d.y * l }).length) { len = l; break; }
   const near = parts.some(q => q.type === 'bulb' && Math.hypot(q.x - p.x, q.y - p.y) <= LENS_RANGE);
-  ctx.strokeStyle = near ? ui().beamOn : ui().beamOff; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+  // Toy look: a beam that will fire is solid, one that won't is dashed (not colour alone).
+  ctx.strokeStyle = near ? ui().beamOn : ui().beamOff; ctx.lineWidth = 2; ctx.setLineDash(art.toy && near ? [] : [7, 6]);
   ctx.beginPath(); ctx.moveTo(p.x + d.x * 12, p.y + d.y * 12); ctx.lineTo(p.x + d.x * len, p.y + d.y * len); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(p.x + d.x * len, p.y + d.y * len, 4, 0, 7); ctx.fill();
 }

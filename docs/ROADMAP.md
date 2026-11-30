@@ -32,7 +32,7 @@ Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
 - [x] Particles for smoke, sparks, confetti on a win, and wind streaks (`src/render/fx.ts`).
 - [x] Sound with Howler.js: our own produced effects per part (`scripts/make-sounds.mjs`, `npm run sounds`, no samples or downloads), a music loop for levels and one for the sandbox, and separate volumes for effects and music.
 - [x] Polish: board shake on the cannon (off with reduced motion); win sequence with rings and confetti from the basket.
-- [ ] Accessibility: full keyboard play, colour-blind-safe signals (not colour alone), adjustable motion.
+- [x] Accessibility: full keyboard play (Enter on a tray card places the part; on the board Tab cycles parts or link endpoints, Enter picks, arrows/Q/E/F/Delete/Space; announcements in a live region), signals that don't rely on colour alone (no-entry sign on a bad spot, solid vs dashed beam preview, moving pulses on a live cable, a tick on solved levels, switch lever and lamp), and a motion setting (device, full, reduced) next to the volumes.
 
 ## Phase 3: Level editor and sharing (no server yet)
 - [ ] An in-game editor: place fixed parts, set inventory, set the goal, run a solvability check in a Web Worker using the search tools, and show a findability score.

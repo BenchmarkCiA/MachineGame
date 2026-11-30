@@ -26,7 +26,9 @@
 <div class="main">
 <div class="tray" id="tray"></div>
 <div class="board" id="board">
-  <canvas id="cv" width="1000" height="600"></canvas>
+  <canvas id="cv" width="1000" height="600" tabindex="0" role="application" aria-label="לוח המכונה" aria-describedby="kbhelp"></canvas>
+  <div id="sr" class="sr-only" aria-live="polite"></div>
+  <p id="kbhelp" class="sr-only">במקלדת: בחר חלק במגש ולחץ Enter כדי להניח אותו. על הלוח: Tab מעבר בין חלקים, חיצים להזזה, Q ו-E לסיבוב, F להיפוך, Delete למחיקה, רווח להפעלה, Esc לביטול.</p>
   <div class="banner" id="banner"></div>
   <div class="ptools" id="ptools"></div>
   <div class="over" id="over"><div class="box"><h2 id="otitle">המכונה עבדה!</h2><p id="otext"></p><div class="row" id="obtns"></div></div></div>

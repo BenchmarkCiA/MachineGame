@@ -9,6 +9,7 @@ import { createCanvasRenderer } from '../render/canvas';
 import { art } from '../render/draw';
 import type { View } from '../render/view';
 import { getVolumes, isMuted, playSound, setMusic, setVolumes, unlock } from './sound';
+import { getMotionPref, setMotionPref, type MotionPref } from '../render/motion';
 import { store } from './storage';
 
 /** UI state. Part records are loosely typed here: the UI handles parts and links together. */
@@ -16,7 +17,7 @@ interface UIState {
   li: number; placed: any[]; placedBy: Record<number, any[]>; mode: 'build' | 'run'; sim: Sim | any; sel: string | null;
   drag: any; armed: string | null; rope: any; link: { kind: string; first: string | null } | null; hist: string[];
   done: number[]; speed: number; hint: number; winShown: boolean; idn: number;
-  mouse: { x: number; y: number; inside: boolean } | null; acc: number; last: number; toast?: { text: string; until: number };
+  mouse: { x: number; y: number; inside: boolean } | null; kf?: string | null; acc: number; last: number; toast?: { text: string; until: number };
 }
 /** Can part p be an endpoint of a link of this kind? */
 const ok4 = (kind, p) => !!(PARTS[p.type] && PARTS[p.type][LINKS[kind]]);
@@ -46,7 +47,7 @@ function view(): View {
   const parts = allBuild();
   return {
     mode: 'build', parts, anchorPos,
-    link: S.link ? { kind: S.link.kind, first: S.link.first, mouse: S.mouse, targets: parts.filter(p => ok4(S.link!.kind, p)) } : null,
+    link: S.link ? { kind: S.link.kind, first: S.link.first, mouse: S.mouse, targets: parts.filter(p => ok4(S.link!.kind, p)), focus: S.kf } : null,
     sel: S.sel ? S.placed.find(q => q.id === S.sel) || null : null,
     drag: S.drag ? { part: S.drag.part, orig: S.drag.orig, isNew: S.drag.isNew, bad: S.drag.bad } : null,
     hint: S.hint > performance.now() ? L().sol as any[] : null,
@@ -91,6 +92,49 @@ function hitRope(x, y) {
 function removePart(id) {
   S.placed = S.placed.filter(p => p.id !== id && !(isLink(p.type) && (p.a === id || p.b === id)));
   if (S.sel === id) S.sel = null;
+}
+
+/** Choose a link endpoint (mouse click or Enter). The second endpoint creates the link. */
+function linkPick(p) {
+  const kind = S.link!.kind;
+  if (!S.link!.first) { S.link!.first = p.id; S.kf = null; say(PARTS[p.type].name + ' נבחר. עכשיו בחר את הצד השני.'); return; }
+  if (p.id === S.link!.first) return;
+  const f = S.link!.first, dup = allBuild().some(r => r.type === kind && ((r.a === f && r.b === p.id) || (r.b === f && r.a === p.id)));
+  const fa = allBuild().find(q => q.id === f), far = kind === 'cable' && Math.hypot(fa.x - p.x, fa.y - p.y) > CABLE_MAX;
+  if (far) { playSound({ k: 'bad' }); S.toast = { text: 'הכבל קצר מדי, צריך לחבר דרך משהו באמצע', until: performance.now() + 2500 }; say(S.toast.text); }
+  else if (!dup) { snapshot(); const r = { id: 'p' + (S.idn++), type: kind, a: f, b: p.id }; S.placed.push(r); S.sel = r.id; playSound({ k: 'place' }); say(PARTS[kind].name + ' חובר.'); }
+  S.link = null; S.kf = null;
+}
+
+/* ---------- keyboard play ---------- */
+/** Screen-reader announcement (polite live region). */
+function say(text: string) { const r = $('sr'); r.textContent = ''; setTimeout(() => { r.textContent = text; }, 30); }
+/** Place a part from the tray without a mouse: the free spot closest to the board centre. */
+function placeByKeyboard(t: string) {
+  for (let r = 0; r <= 420; r += 20) {
+    const n = Math.max(1, Math.round(r / 10));
+    for (let i = 0; i < n; i++) {
+      const an = i / n * Math.PI * 2, p = newPart(t, 500 + Math.cos(an) * r, 290 + Math.sin(an) * r * 0.6);
+      if (!bad(p)) { snapshot(); S.placed.push(p); S.sel = p.id; playSound({ k: 'place' }); refresh(); cv.focus(); say(PARTS[t].name + ' הונח על הלוח. חיצים להזזה, Q ו-E לסיבוב, Delete למחיקה, רווח להפעלה.'); return; }
+      S.idn--; // newPart took an id; give it back
+    }
+  }
+  playSound({ k: 'bad' }); say('אין מקום פנוי על הלוח.');
+}
+/** Tab on the board: next placed part (or link endpoint while linking). Returns false at the end of the list. */
+function cycle(back: boolean): boolean {
+  if (S.link) {
+    const list = allBuild().filter(p => ok4(S.link!.kind, p) && p.id !== S.link!.first);
+    if (!list.length) return false;
+    const i = list.findIndex(p => p.id === S.kf), j = i < 0 ? (back ? list.length - 1 : 0) : i + (back ? -1 : 1);
+    S.kf = list[(j + list.length) % list.length].id; const p = list.find(q => q.id === S.kf);
+    say(PARTS[p.type].name + (p.locked ? ' (קבוע)' : '') + '. Enter לבחירה.'); return true;
+  }
+  const list = S.placed;
+  if (!list.length) return false;
+  const i = list.findIndex(p => p.id === S.sel), j = i < 0 ? (back ? list.length - 1 : 0) : i + (back ? -1 : 1);
+  if (j < 0 || j >= list.length) { S.sel = null; refresh(); return false; }
+  S.sel = list[j].id; refresh(); say(PARTS[list[j].type].name + ' נבחר.'); return true;
 }
 
 /* ---------- UI build ---------- */
@@ -185,6 +229,8 @@ function showWin() {
   $('otext').textContent = l.sandbox ? 'הכדור בסל. אפשר להמשיך לבנות.' : `פתרת את "${l.name}" עם ${n} ${n === 1 ? 'חלק' : 'חלקים'}.`;
   $('obtns').innerHTML = `<button class="btn" data-o="again">${ICON.stop}<span>שוב</span></button>` + (lastLv ? '' : `<button class="btn play" data-o="next"><span>${S.li === LV.length - 2 ? 'לארגז החול' : 'לשלב הבא'}</span></button>`);
   $('over').style.display = 'grid'; buildLevels();
+  say($('otitle').textContent + ' ' + $('otext').textContent);
+  setTimeout(() => (($('obtns').querySelector('.play') || $('obtns').querySelector('button')) as HTMLElement | null)?.focus(), 50);
 }
 function frame(now) {
   if (S.mode === 'run' && S.sim) {
@@ -204,17 +250,8 @@ cv.addEventListener('pointerdown', e => {
   unlock(); if (S.mode !== 'build') return;
   const w = toWorld(e); S.mouse = w;
   if (S.link) {
-    const p = hitPart(w.x, w.y, true), kind = S.link.kind;
-    if (p && ok4(kind, p)) {
-      if (!S.link.first) S.link.first = p.id;
-      else if (p.id !== S.link.first) {
-        const f = S.link.first, dup = allBuild().some(r => r.type === kind && ((r.a === f && r.b === p.id) || (r.b === f && r.a === p.id)));
-        const fa = allBuild().find(q => q.id === f), far = kind === 'cable' && Math.hypot(fa.x - p.x, fa.y - p.y) > CABLE_MAX;
-        if (far) { playSound({ k: 'bad' }); S.toast = { text: 'הכבל קצר מדי, צריך לחבר דרך משהו באמצע', until: performance.now() + 2500 }; }
-        else if (!dup) { snapshot(); const r = { id: 'p' + (S.idn++), type: kind, a: f, b: p.id }; S.placed.push(r); S.sel = r.id; playSound({ k: 'place' }); }
-        S.link = null;
-      }
-    } else S.link = null;
+    const p = hitPart(w.x, w.y, true);
+    if (p && ok4(S.link.kind, p)) linkPick(p); else S.link = null;
     refresh(); return;
   }
   if (S.armed) {
@@ -264,8 +301,9 @@ $('tray').addEventListener('pointerdown', e => {
 });
 $('tray').addEventListener('keydown', e => {
   const c = (e.target as HTMLElement).closest<HTMLElement>('.card'); if (!c || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault();
-  const t = c.dataset.t!; if (left(t) <= 0 || S.mode !== 'build') return;
-  if (isLink(t)) S.link = { kind: t, first: null }; else S.armed = t; refresh();
+  const t = c.dataset.t!; if (left(t) <= 0 || S.mode !== 'build') { playSound({ k: 'bad' }); return; }
+  if (isLink(t)) { S.link = { kind: t, first: null }; S.kf = null; S.armed = null; refresh(); cv.focus(); say('בחר את הצד הראשון של ה' + PARTS[t].name + ': Tab כדי לעבור בין החלקים, Enter כדי לבחור, Esc לביטול.'); }
+  else placeByKeyboard(t);
 });
 cv.addEventListener('wheel', e => {
   const p = S.mode === 'build' && S.placed.find(q => q.id === S.sel);
@@ -304,14 +342,18 @@ $('clear').addEventListener('click', () => { if (!S.placed.length) return; stop(
 $('hint').addEventListener('click', () => { if (S.mode === 'run') stop(); S.hint = performance.now() + 3500; });
 /* volume panel: effects and music */
 const volp = document.createElement('div'); volp.className = 'volp'; volp.hidden = true;
-volp.innerHTML = '<label>צלילים <input type="range" min="0" max="100" step="5" id="vsfx" aria-label="עוצמת הצלילים"></label><label>מוזיקה <input type="range" min="0" max="100" step="5" id="vmus" aria-label="עוצמת המוזיקה"></label>';
+volp.innerHTML = '<label>צלילים <input type="range" min="0" max="100" step="5" id="vsfx" aria-label="עוצמת הצלילים"></label><label>מוזיקה <input type="range" min="0" max="100" step="5" id="vmus" aria-label="עוצמת המוזיקה"></label>'
+  + '<label>תנועה <select id="vmot" aria-label="כמות התנועה והאפקטים"><option value="auto">לפי המכשיר</option><option value="full">מלאה</option><option value="reduced">מופחתת</option></select></label>';
 $('snd').parentElement!.appendChild(volp);
 const vsfx = volp.querySelector('#vsfx') as HTMLInputElement, vmus = volp.querySelector('#vmus') as HTMLInputElement;
-const showVol = () => { const v = getVolumes(); vsfx.value = String(Math.round(v.sfx * 100)); vmus.value = String(Math.round(v.music * 100)); };
+const vmot = volp.querySelector('#vmot') as HTMLSelectElement;
+const showVol = () => { const v = getVolumes(); vsfx.value = String(Math.round(v.sfx * 100)); vmus.value = String(Math.round(v.music * 100)); vmot.value = getMotionPref(); };
+vmot.addEventListener('change', () => { setMotionPref(vmot.value as MotionPref); store.set('motion', vmot.value); });
+setMotionPref(store.get<MotionPref>('motion', 'auto'));
 vsfx.addEventListener('input', () => { setVolumes({ sfx: +vsfx.value / 100 }); buildHeader(); });
 vsfx.addEventListener('change', () => playSound({ k: 'place' }));
 vmus.addEventListener('input', () => { setVolumes({ music: +vmus.value / 100 }); buildHeader(); });
-$('snd').setAttribute('aria-expanded', 'false');
+$('snd').setAttribute('aria-expanded', 'false'); $('snd').title = 'צליל ותנועה'; $('snd').setAttribute('aria-label', 'צליל ותנועה');
 $('snd').addEventListener('click', e => { e.stopPropagation(); unlock(); volp.hidden = !volp.hidden; $('snd').setAttribute('aria-expanded', String(!volp.hidden)); if (!volp.hidden) showVol(); });
 document.addEventListener('pointerdown', e => { if (!volp.hidden && !volp.contains(e.target as Node) && !$('snd').contains(e.target as Node)) { volp.hidden = true; $('snd').setAttribute('aria-expanded', 'false'); } });
 document.addEventListener('pointerdown', unlock, { capture: true });
@@ -323,10 +365,14 @@ function undo() { if (S.mode === 'run') stop(true); const h = S.hist.pop(); if (
 
 window.addEventListener('keydown', e => {
   unlock();
-  if ((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('input,textarea')) return;
+  if ((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('input,textarea,select')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.key === ' ' && !((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('button'))) { e.preventDefault(); S.mode === 'run' ? stop() : start(); return; }
-  if (e.key === 'Escape') { S.armed = null; S.link = null; S.sel = null; refresh(); return; }
+  if (e.key === 'Escape') { S.armed = null; S.link = null; S.kf = null; S.sel = null; refresh(); return; }
+  if (document.activeElement === cv && S.mode === 'build') {
+    if (e.key === 'Tab') { if (cycle(e.shiftKey)) e.preventDefault(); return; }
+    if (e.key === 'Enter' && S.link && S.kf) { const p = allBuild().find(q => q.id === S.kf); if (p) linkPick(p); refresh(); return; }
+  }
   if (S.mode !== 'build' || !S.sel) return;
   const k = e.key.toLowerCase();
   if (k === 'q' || k === '[' || k === '/') rotateSel(-15);

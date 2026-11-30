@@ -91,3 +91,9 @@ All of these have a yellow trigger plate (a sensor). Any dynamic body that touch
 - The page housing is dark navy (#0e1a2b). The tray is a side column on wide screens and a row below the board under 820 px.
 
 Phase 2 of the roadmap replaces the canvas drawing with PixiJS and real illustrated assets. Keep the spirit (warm, tactile, playful) and raise the craft.
+
+## Keyboard play
+- Tray: Tab to a card, Enter places the part on the free spot nearest the board centre and moves focus to the board. For a rope, belt or cable, Enter starts the link tool.
+- Board (focused): Tab / Shift+Tab cycles your placed parts; arrows move (Shift: 20 px), Q/E rotate, F flips, Delete removes, Space runs or resets, Esc cancels, Ctrl+Z undoes.
+- Link tool: Tab cycles the parts that can take this link (fixed ones too), Enter picks the first end, then the second.
+- A polite live region announces what happened (placed, selected, linked, the win).

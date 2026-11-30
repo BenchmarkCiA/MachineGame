@@ -5,7 +5,7 @@
 /* eslint-disable */
 import { ctx, ink, T } from './draw';
 
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { reducedMotion } from './motion';
 
 /* ---------- small helpers ---------- */
 function O(w = 3) { ctx.strokeStyle = T.ink; ctx.lineWidth = ink(w); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; }
@@ -339,5 +339,8 @@ export function toyLink(kind: string, a: any, b: any, r1: number, r2: number, mo
   const path = () => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); };
   ctx.lineCap = 'round';
   path(); ctx.strokeStyle = T.ink; ctx.lineWidth = ink(6); ctx.stroke();
-  path(); ctx.strokeStyle = moving ? T.yellow : T.iron; ctx.lineWidth = ink(2.5); ctx.stroke();
+  path(); ctx.strokeStyle = T.iron; ctx.lineWidth = ink(2.5); ctx.stroke();
+  if (moving) { // live: yellow pulses travel along the cable (shape and motion, not colour alone)
+    path(); ctx.strokeStyle = T.yellow; ctx.lineWidth = ink(3); ctx.setLineDash([7, 7]); ctx.lineDashOffset = reducedMotion() ? 0 : -performance.now() / 25; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  }
 }

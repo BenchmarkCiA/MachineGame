@@ -17,7 +17,7 @@ type Particle = {
   r: number; a: number; va: number; life: number; age: number; color: string;
 };
 
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { reducedMotion } from './motion';
 const CONFETTI = [T.red, T.yellow, T.teal, T.metal, T.wood, '#FFFDF8'];
 
 export function createJuice() {

@@ -13,7 +13,8 @@ export interface BuildView {
   /** Where a link endpoint sits (part centre). */
   anchorPos: (id: string) => Pt | null;
   /** Link tool in progress: candidate endpoints pulse, the first one is highlighted. */
-  link: { kind: string; first: string | null; mouse: Pt | null; targets: P[] } | null;
+  /** focus: the endpoint picked with the keyboard (Tab), drawn with an extra ring. */
+  link: { kind: string; first: string | null; mouse: Pt | null; targets: P[]; focus?: string | null } | null;
   /** The selected placed part, if any. */
   sel: P | null;
   /** A part being dragged: `orig` is the record in `parts` it came from. */
