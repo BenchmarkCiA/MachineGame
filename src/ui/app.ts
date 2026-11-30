@@ -6,6 +6,7 @@ import { LINKS, PARTS, allParts, isLink, makeBodies, overlaps } from '../parts';
 import { createSim, type Sim } from '../sim/sim';
 import { LEVELS as LV } from '../levels';
 import { createCanvasRenderer } from '../render/canvas';
+import { createPixiRenderer, webglAvailable } from '../render/pixi';
 import { art } from '../render/draw';
 import type { View } from '../render/view';
 import { getVolumes, isMuted, playSound, setMusic, setVolumes, unlock } from './sound';
@@ -27,7 +28,10 @@ const cv = $('cv') as HTMLCanvasElement;
 // Toy Workshop is the default look; ?art=classic shows the original prototype look.
 art.toy = new URLSearchParams(location.search).get('art') !== 'classic';
 document.documentElement.classList.toggle('art-toy', art.toy);
-const renderer = createCanvasRenderer(cv);
+// PixiJS (WebGL) draws the Toy Workshop look; the canvas renderer is the fallback (classic look,
+// no WebGL, or ?render=canvas).
+const usePixi = art.toy && new URLSearchParams(location.search).get('render') !== 'canvas' && webglAvailable();
+const renderer = usePixi ? createPixiRenderer(cv) : createCanvasRenderer(cv);
 
 const S: UIState = {
   li: Math.min(store.get('level', 0), LV.length - 1), placed: [], placedBy: {}, mode: 'build', sim: null, sel: null,

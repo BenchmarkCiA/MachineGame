@@ -23,11 +23,11 @@ Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
 - [x] Acceptance: the owner played all 15 levels and the sandbox and found no difference (2026-11-29). The prototype moved to `archive/prototype/`.
 
 ## Phase 2: Graphics and sound
-- [ ] Rendering with PixiJS (WebGL) behind a renderer interface. The simulation must stay untouched.
+- [x] Rendering with PixiJS (WebGL) behind a renderer interface. The simulation must stay untouched. (`src/render/pixi.ts`; the shared drawing code is replayed into Pixi by `src/render/pixiCtx.ts`, one cached Graphics per scene item from `src/render/scene.ts`. Canvas stays as the fallback: classic look, no WebGL, or `?render=canvas`.)
 - [x] Art direction chosen: **Toy Workshop**, see `docs/ART_DIRECTION.md`.
 - [x] Hero part in game at real scale (trampoline), approved by the owner.
 - [x] All parts, links, overlays and UI in the Toy Workshop style; the default look since 2026-11-29 (`?art=classic` shows the old look).
-- [ ] Art direction document, then a coherent illustrated set for all 24 parts, the board and the frame. Use vector source files (SVG) exported to texture atlases.
+- [x] Art direction document, then a coherent illustrated set for all 24 parts, the board and the frame. (Drawn as vector paths in code, `src/render/toy.ts`, rendered by both renderers; no texture atlas needed so far.)
 - [x] Animation: squash and stretch on the trampoline, glove spring, gear teeth, mouse run cycle, windmill, bulb glow, lens beam shimmer, balloon pop burst, rope burn embers, dust puffs on impacts.
 - [x] Particles for smoke, sparks, confetti on a win, and wind streaks (`src/render/fx.ts`).
 - [x] Sound with Howler.js: our own produced effects per part (`scripts/make-sounds.mjs`, `npm run sounds`, no samples or downloads), a music loop for levels and one for the sandbox, and separate volumes for effects and music.
