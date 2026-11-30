@@ -1,4 +1,4 @@
-# CLAUDE.md: Kontraptzia (קונטרפציה)
+# CLAUDE.md: תקן את המכונה (Fix the Machine; code name Kontraptzia)
 
 You are picking up a project that started as a prototype in a claude.ai chat. You have **no access to that chat**. Everything that matters from it is written down in this file and in `docs/`. Read all of `docs/` before changing code.
 
@@ -44,7 +44,7 @@ Follow `docs/ROADMAP.md` phase by phase. Phase 1 (TypeScript and Vite, CI, autom
 5. **Level data is versioned.** Levels and saved machines are JSON. When a part's behaviour or parameters change, bump the format version and migrate old data. Never break saved sandbox machines silently.
 6. **Keep parts data-driven.** A new part means a definition (bodies, flags like `rotate`, `flip`, `anchor`, `rot`, `elec`), behaviour hooks in the step loop, a renderer, a tray icon, a showcase level and tests. Follow the existing pattern.
 
-7. **GitHub safety: never touch existing repositories.** The owner's GitHub account holds other, unrelated projects. Work only in this project's own repository, `BenchmarkCiA/MachineGame` (live at https://benchmarkcia.github.io/MachineGame/). The game itself is still called Kontraptzia. Never push to, modify, rename, archive, delete or change settings of any other repository, and never change account-level settings. If a step seems to need another repository, stop and ask the owner first.
+7. **GitHub safety: never touch existing repositories.** The owner's GitHub account holds other, unrelated projects. Work only in this project's own repository, `BenchmarkCiA/MachineGame` (live at https://benchmarkcia.github.io/MachineGame/). The game is shown to players as **"תקן את המכונה"** (renamed by the owner on 2026-11-30; it was "קונטרפציה"). Internal names (package, file kinds, `kontra_` storage keys) keep "kontraptzia" so saves and files keep working. Never push to, modify, rename, archive, delete or change settings of any other repository, and never change account-level settings. If a step seems to need another repository, stop and ask the owner first.
 
 8. **Project files beat external skills.** Skills in `.claude/skills/` came from a third-party collection. If a skill's advice conflicts with this file or `docs/` (for example "realistic" physics tuning, frame-rate-scaled simulation, or switching engine), this project's rules win. Juice and effects are visual only and never touch the simulation.
 

@@ -250,14 +250,14 @@ function shareDialog(l: Level) {
       catch (e) { inp.select(); done.textContent = 'סמן את הקישור והעתק אותו (Ctrl+C)'; }
     };
     const n = d.querySelector('#snative') as HTMLElement | null;
-    if (n) n.onclick = () => { navigator.share({ title: 'קונטרפציה: ' + l.name, url }).catch(() => { /* cancelled */ }); };
+    if (n) n.onclick = () => { navigator.share({ title: 'תקן את המכונה: ' + l.name, url }).catch(() => { /* cancelled */ }); };
   });
 }
 
 function download(name: string, data: unknown) {
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = name.replace(/[\\/:*?"<>|]+/g, '_') + '.kontraptzia.json';
+  a.download = name.replace(/[\\/:*?"<>|]+/g, '_') + '.machine.json';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
@@ -275,7 +275,7 @@ function importFile(host: LibraryHost, after: () => void) {
         saveMachines(ms); host.say('המכונה יובאה: ' + r.name);
       }
       after();
-    } catch (e) { alert('לא הצלחתי לייבא את הקובץ. ודא שזה קובץ שנשמר מקונטרפציה (סיומת .kontraptzia.json).'); console.warn(e); }
+    } catch (e) { alert('לא הצלחתי לייבא את הקובץ. ודא שזה קובץ שנשמר מהמשחק (קובץ .json מכפתור "ייצא לקובץ").'); console.warn(e); }
   };
   inp.click();
 }

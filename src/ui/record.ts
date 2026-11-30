@@ -50,7 +50,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 export function showVideoDialog(blob: Blob, ext: string, title: string) {
   let d = document.getElementById('vid') as HTMLDialogElement | null;
   if (!d) { d = document.createElement('dialog'); d.id = 'vid'; d.className = 'dlg'; document.body.appendChild(d); }
-  const url = URL.createObjectURL(blob), name = 'קונטרפציה - ' + title.replace(/[\/:*?"<>|]+/g, '_') + '.' + ext;
+  const url = URL.createObjectURL(blob), name = 'תקן את המכונה - ' + title.replace(/[\/:*?"<>|]+/g, '_') + '.' + ext;
   const file = typeof File !== 'undefined' ? new File([blob], name, { type: blob.type }) : null;
   const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
   d.innerHTML = `<form method="dialog" class="dlg-head"><h2>הסרטון מוכן</h2><button class="btn" value="close" aria-label="סגור">✕</button></form>
@@ -58,7 +58,7 @@ export function showVideoDialog(blob: Blob, ext: string, title: string) {
     <p>${(blob.size / 1048576).toFixed(1)} MB · ${ext.toUpperCase()}</p>
     <div class="dlg-row"><a class="btn play" href="${url}" download="${esc(name)}">הורד את הסרטון</a>${canShare ? '<button class="btn" id="vshare">שתף…</button>' : ''}</div>`;
   const s = d.querySelector('#vshare') as HTMLElement | null;
-  if (s && file) s.onclick = () => { navigator.share({ files: [file], title: 'קונטרפציה: ' + title }).catch(() => { /* cancelled */ }); };
+  if (s && file) s.onclick = () => { navigator.share({ files: [file], title: 'תקן את המכונה: ' + title }).catch(() => { /* cancelled */ }); };
   d.onclose = () => setTimeout(() => URL.revokeObjectURL(url), 1000);
   d.showModal();
 }
