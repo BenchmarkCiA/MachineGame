@@ -55,8 +55,9 @@ Motion and effects (visual only, `src/render/fx.ts` reads the simulation and nev
 - dust puff where a moving body hits something (sharp velocity change);
 - cannon: short board shake and yellow muzzle sparks;
 - balloon pop: teal shreds;
-- win: palette confetti from the basket;
-- trampoline squash and rebound, springy glove punch (ease-out-back), slow bulb glow pulse;
+- rope burning under a lens beam: a hot glow and rising embers;
+- win: a yellow and a teal ring, then palette confetti from the basket;
+- trampoline squash and rebound, springy glove punch (ease-out-back), slow bulb glow pulse, mouse run cycle (legs and tail) in the wheel;
 - tray: a part card wobbles when you pick it up (CSS).
 
-Next: PixiJS renderer with an atlas built from these drawings; more animation (mouse run cycle, rope burn embers, wind streaks).
+Next: sound, accessibility, then the PixiJS renderer with an atlas built from these drawings.

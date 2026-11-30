@@ -238,7 +238,13 @@ export function toyPart(p: any, st: any, a: number, sx: number) {
       ctx.stroke(); ctx.restore();
       const bob = st.running && !reducedMotion() ? Math.sin((st.t || 0) * 0.8) * 2 : 0;
       ctx.save(); ctx.translate(0, 14 + bob);
-      ctx.beginPath(); ctx.moveTo(-11, 0); ctx.quadraticCurveTo(-20, -6, -16, -12); O(2); ctx.stroke();
+      // run cycle: legs swing in opposite pairs while the wheel turns; still when sitting
+      const ph = st.running && !reducedMotion() ? (st.t || 0) * 0.8 : 0, sw = st.running ? 3.5 : 0;
+      ctx.beginPath();
+      for (const [x0, s0] of [[6, 1], [3, -1], [-4, -1], [-7, 1]]) { ctx.moveTo(x0, 3); ctx.lineTo(x0 + s0 * sw * Math.sin(ph), 8); }
+      O(2); ctx.stroke();
+      const tw = st.running && !reducedMotion() ? Math.sin(ph * 0.5) * 3 : 0;
+      ctx.beginPath(); ctx.moveTo(-11, 0); ctx.quadraticCurveTo(-20, -6 + tw, -16, -12 + tw); O(2); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0, 0, 11, 7, 0, 0, Math.PI * 2); fo(T.steel, 2.5);
       ctx.beginPath(); ctx.ellipse(10, -3, 6, 5, 0, 0, Math.PI * 2); fo(T.steel, 2.5);
       circ(8, -8, 3); fo(T.steel, 2);

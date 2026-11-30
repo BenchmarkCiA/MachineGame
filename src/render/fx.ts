@@ -4,14 +4,15 @@
 //   - impact: a dynamic body's velocity changes sharply → a small dust puff at the contact side
 //   - cannon fire: the cannon's anim jumps up → a short board shake and muzzle sparks
 //   - balloon pop: a 'pop' fx appears → teal shreds
-//   - win: sim.won turns true → palette confetti from the basket
+//   - rope burning under a lens beam (rope.burn rising) → a hot glow and rising embers
+//   - win: sim.won turns true → a yellow ring and palette confetti from the basket
 // Time runs on the wall clock (rendering may use time; the simulation may not).
 // Reduced motion: no shake, fewer and gentler particles.
 import { DEG, rot } from '../sim/constants';
 import { ctx, ink, T } from './draw';
 
 type Particle = {
-  kind: 'dust' | 'spark' | 'shred' | 'confetti';
+  kind: 'dust' | 'spark' | 'shred' | 'confetti' | 'ember' | 'ring';
   x: number; y: number; vx: number; vy: number; g: number; drag: number;
   r: number; a: number; va: number; life: number; age: number; color: string;
 };
@@ -26,12 +27,15 @@ export function createJuice() {
   const cool = new Map<number, number>();
   const prevAnim = new Map<string, number>();
   let wonSeen = false, popsSeen = new Set<object>();
+  const prevBurn = new Map<object, number>();
+  let hot: { x: number; y: number; k: number }[] = [];
 
   /** Small seeded random, so the same run looks the same in screenshots. */
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 
   function reset(s: any) {
     sim = s; parts = []; trauma = 0; prevV.clear(); cool.clear(); prevAnim.clear(); wonSeen = false; popsSeen = new Set(); seed = 1;
+    prevBurn.clear(); hot = [];
   }
 
   function add(p: Partial<Particle> & { kind: Particle['kind']; x: number; y: number }) {
@@ -86,11 +90,21 @@ export function createJuice() {
         add({ kind: 'shred', x: f.x, y: f.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 40, g: 380, drag: 0.94, r: 3 + rnd() * 2, a: rnd() * 6, va: (rnd() - 0.5) * 18, life: 0.7 + rnd() * 0.3, color: T.teal });
       }
     }
+    // ropes burning under a lens beam
+    hot = [];
+    for (const r of sim.ropes || []) {
+      const b = r.burn || 0, before = prevBurn.get(r) || 0; prevBurn.set(r, b);
+      if (r.cut || !r.burnAt || b <= before) continue;
+      hot.push({ x: r.burnAt.x, y: r.burnAt.y, k: Math.min(1, b / 50) });
+      if (rnd() < (reduce ? 0.25 : 0.6)) add({ kind: 'ember', x: r.burnAt.x + (rnd() - 0.5) * 6, y: r.burnAt.y, vx: (rnd() - 0.5) * 40, vy: -40 - rnd() * 50, g: -30, drag: 0.95, r: 1.6 + rnd() * 1.4, life: 0.5 + rnd() * 0.4, color: rnd() < 0.5 ? '#FF8A3D' : T.yellow });
+    }
     // win
     if (sim.won && !wonSeen) {
       wonSeen = true;
       const k = sim.baskets && sim.baskets[0];
       const ox = k ? k.x : 500, oy = k ? k.y - 30 : 300;
+      add({ kind: 'ring', x: ox, y: oy + 20, r: 12, life: 0.7, color: T.yellow });
+      if (!reduce) add({ kind: 'ring', x: ox, y: oy + 20, r: 6, life: 0.9, age: -0.15, color: T.teal });
       for (let i = 0; i < (reduce ? 30 : 90); i++) {
         const an = -Math.PI / 2 + (rnd() - 0.5) * 1.9, sp = 260 + rnd() * 340;
         add({ kind: 'confetti', x: ox + (rnd() - 0.5) * 50, y: oy, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, g: 520, drag: 0.985, r: 4 + rnd() * 3, a: rnd() * 6, va: reduce ? 0 : (rnd() - 0.5) * 14, life: 2.2 + rnd() * 1.2, color: CONFETTI[i % CONFETTI.length] });
@@ -123,13 +137,24 @@ export function createJuice() {
     clear() { if (sim) reset(null); },
     /** Draw particles (world coordinates) on top of the scene. */
     draw() {
+      for (const h of hot) { // glowing spot where the rope is burning
+        ctx.fillStyle = `rgba(255,138,61,${0.25 + 0.35 * h.k})`; ctx.beginPath(); ctx.arc(h.x, h.y, 4 + 7 * h.k, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(255,200,61,${0.5 + 0.4 * h.k})`; ctx.beginPath(); ctx.arc(h.x, h.y, 2 + 3 * h.k, 0, Math.PI * 2); ctx.fill();
+      }
       for (const p of parts) {
+        if (p.age < 0) continue;
         const k = p.age / p.life;
         ctx.save(); ctx.translate(p.x, p.y);
         if (p.kind === 'dust') {
           ctx.globalAlpha = 0.9 * (1 - k);
           ctx.beginPath(); ctx.arc(0, 0, p.r * (1 + k * 1.2), 0, Math.PI * 2);
           ctx.fillStyle = p.color; ctx.fill(); ctx.strokeStyle = 'rgba(58,42,30,.35)'; ctx.lineWidth = ink(1.5); ctx.stroke();
+        } else if (p.kind === 'ring') {
+          const e = 1 - Math.pow(1 - k, 3); // ease-out
+          ctx.globalAlpha = 1 - k; ctx.strokeStyle = p.color; ctx.lineWidth = ink(5 * (1 - k) + 1.5);
+          ctx.beginPath(); ctx.arc(0, 0, p.r + 90 * e, 0, Math.PI * 2); ctx.stroke();
+        } else if (p.kind === 'ember') {
+          ctx.globalAlpha = 1 - k; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(0, 0, p.r * (1 - k * 0.5), 0, Math.PI * 2); ctx.fill();
         } else if (p.kind === 'spark') {
           ctx.globalAlpha = 1 - k; ctx.strokeStyle = p.color; ctx.lineWidth = ink(3); ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-p.vx * 0.03, -p.vy * 0.03); ctx.stroke();
