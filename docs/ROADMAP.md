@@ -40,7 +40,7 @@ Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
 - [x] Export and import a level or machine as a file. (`*.kontraptzia.json`, `src/levels/files.ts`, validated with `parseLevel` before saving.)
 - [x] **Sandbox machine → challenge (owner request).** From any saved sandbox machine, "turn into a challenge": the owner picks which parts to remove; those become the level's inventory (`inv`), the removed placement becomes `sol`, and the rest becomes locked fixed parts. Before saving, run the same checks as the test suite (empty fails, solution wins, no overlap) and show a findability score. Saved as versioned level JSON, playable and shareable like any other level.
 - [x] Sandbox upgrade: several named machines saved locally, thumbnails, duplicate, delete. (The sandbox board also survives a reload.)
-- [ ] GIF or WebM capture of a run (for social media).
+- [x] GIF or WebM capture of a run (for social media). ("הקלט": replays the run and records the board with the game's sound, MP4 where the browser can, else WebM; stops 2.5 s after the win or at 30 s; preview, download, share. `src/ui/record.ts`.)
 
 ## Phase 4: Accounts and cloud (Firebase)
 - [ ] Firebase Auth (Google sign-in) and Firestore. Security rules live in the repo and deploy from CI.

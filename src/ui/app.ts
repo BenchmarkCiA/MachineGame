@@ -8,6 +8,7 @@ import { LEVELS } from '../levels';
 import type { Level } from '../sim/types';
 import { loadMyLevels, openChallengeDialog, openLibrary, openSharedLink, type LibraryHost, loadMachines } from './library';
 import { isLevelLink } from '../levels/share';
+import { canRecord, showVideoDialog, startRecording, type Recording } from './record';
 import { createCanvasRenderer } from '../render/canvas';
 import { createPixiRenderer, webglAvailable } from '../render/pixi';
 import { art } from '../render/draw';
@@ -198,6 +199,8 @@ function buildHeader() {
   const p = $('play'); p.classList.toggle('stop', S.mode === 'run');
   p.innerHTML = (S.mode === 'run' ? ICON.stop : ICON.play) + `<span class="t">${S.mode === 'run' ? 'אפס' : 'הפעל'}</span>`;
   $('speed').classList.toggle('on', S.speed === 2);
+  const rb = $('rec'); rb.classList.toggle('recording', !!recording); rb.setAttribute('aria-pressed', String(!!recording));
+  (rb.querySelector('.t') as HTMLElement).textContent = recording ? 'עצור הקלטה' : 'הקלט';
   $('hint').style.display = l.sol.length ? '' : 'none';
   const pb = $('pickbar'); pb.hidden = !S.pick;
   if (S.pick) ($('pickgo') as HTMLButtonElement).textContent = `המשך (${S.pick.size} נבחרו)`;
@@ -280,7 +283,7 @@ function start() {
   S.sim = createSim(L(), S.placed); S.mode = 'run'; S.winShown = false; S.acc = 0; S.last = performance.now();
   refresh();
 }
-function stop(silent?) { S.mode = 'build'; S.sim = null; $('over').style.display = 'none'; if (!silent) refresh(); }
+function stop(silent?) { if (recording) setTimeout(finishRecording, 0); S.mode = 'build'; S.sim = null; $('over').style.display = 'none'; if (!silent) refresh(); }
 function showWin() {
   S.winShown = true;
   const l = L(), n = S.placed.length, lastLv = S.li >= LV.length - 1;
@@ -298,6 +301,8 @@ function frame(now) {
     let n = 0; while (S.acc >= 1000 / 60 && n < 8) { S.sim.step(); S.acc -= 1000 / 60; n++; }
     for (const s of S.sim.sounds) playSound(s); S.sim.sounds.length = 0;
     if (S.sim.won && !S.winShown && S.sim.t - S.sim.wonAt > 40) showWin();
+    // a recording ends 2.5 s after the win (so the confetti is in it), or after 30 s
+    if (recording && ((S.sim.won && S.sim.t - S.sim.wonAt > 150) || now - recStart > 30000)) finishRecording();
   }
   render();
   requestAnimationFrame(frame);
@@ -400,6 +405,20 @@ $('play').addEventListener('click', () => S.mode === 'run' ? stop() : start());
 $('speed').addEventListener('click', () => { S.speed = S.speed === 1 ? 2 : 1; buildHeader(); });
 $('undo').addEventListener('click', undo);
 $('clear').addEventListener('click', () => { if (!S.placed.length) return; stop(true); snapshot(); S.placed = []; S.sel = null; refresh(); });
+/* recording a run as a video */
+let recording: Recording | null = null, recStart = 0;
+function finishRecording() {
+  const r = recording; if (!r) return; recording = null; buildHeader();
+  say('ההקלטה הסתיימה.');
+  r.stop().then(({ blob, ext }) => { if (blob.size) showVideoDialog(blob, ext, L().name); });
+}
+$('rec').addEventListener('click', () => {
+  if (recording) { finishRecording(); return; }
+  if (!canRecord()) { S.toast = { text: 'הדפדפן הזה לא יודע להקליט סרטון', until: performance.now() + 2500 }; buildHeader(); return; }
+  if (S.mode === 'run') stop(true);
+  start(); recording = startRecording(cv); recStart = performance.now(); buildHeader();
+  say('מקליט. ההקלטה תיעצר לבד אחרי שהכדור מגיע לסל.');
+});
 $('libbtn').addEventListener('click', () => { if (S.mode === 'run') stop(); openLibrary(host); });
 $('pickgo').addEventListener('click', () => {
   if (!S.pick || !S.pick.size) { playSound({ k: 'bad' }); S.toast = { text: 'סמן לפחות חלק אחד', until: performance.now() + 2000 }; buildHeader(); return; }

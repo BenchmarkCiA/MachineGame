@@ -150,3 +150,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 .goalpick canvas{width:300px;max-width:100%;border-radius:8px}
 .goalpick .opts{display:grid;gap:6px}
 .goalpick .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#FFC83D;border:1.5px solid #3A2A1E;color:#3A2A1E;font-size:12px}
+#rec svg{color:#C2373C}
+#rec.recording{background:#C2373C;color:#fff}
+#rec.recording svg{color:#fff;animation:recblink 1s steps(2) infinite}
+@keyframes recblink{50%{opacity:.3}}
+.motion-reduced #rec.recording svg{animation:none}
+@media(prefers-reduced-motion:reduce){#rec.recording svg{animation:none}}
