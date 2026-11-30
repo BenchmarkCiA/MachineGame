@@ -6,7 +6,8 @@ import { LINKS, PARTS, allParts, isLink, makeBodies, overlaps } from '../parts';
 import { createSim, type Sim } from '../sim/sim';
 import { LEVELS } from '../levels';
 import type { Level } from '../sim/types';
-import { loadMyLevels, openChallengeDialog, openLibrary, type LibraryHost, loadMachines } from './library';
+import { loadMyLevels, openChallengeDialog, openLibrary, openSharedLink, type LibraryHost, loadMachines } from './library';
+import { isLevelLink } from '../levels/share';
 import { createCanvasRenderer } from '../render/canvas';
 import { createPixiRenderer, webglAvailable } from '../render/pixi';
 import { art } from '../render/draw';
@@ -198,7 +199,6 @@ function buildHeader() {
   p.innerHTML = (S.mode === 'run' ? ICON.stop : ICON.play) + `<span class="t">${S.mode === 'run' ? 'אפס' : 'הפעל'}</span>`;
   $('speed').classList.toggle('on', S.speed === 2);
   $('hint').style.display = l.sol.length ? '' : 'none';
-  $('libbtn').style.display = l.sandbox ? '' : 'none';
   const pb = $('pickbar'); pb.hidden = !S.pick;
   if (S.pick) ($('pickgo') as HTMLButtonElement).textContent = `המשך (${S.pick.size} נבחרו)`;
   $('sndi').innerHTML = isMuted() ? ICON.sndOff : ICON.sndOn;
@@ -225,6 +225,7 @@ function togglePick(id: string) {
 }
 const host: LibraryHost = {
   sandbox: () => LEVELS.find(l => l.sandbox)!,
+  inSandbox: () => !!L().sandbox,
   placed: () => S.placed,
   setPlaced(p, id) {
     if (!L().sandbox) loadLevel(sandboxIndex());
@@ -458,5 +459,8 @@ function resize() {
 const ro = new ResizeObserver(resize); ro.observe(cv);
 S.placedBy.sandbox = store.get<any[]>('sandboxDraft', []);
 S.placed = S.placedBy[L().id] || []; refresh(); resize(); requestAnimationFrame(frame);
+/* a shared level link (#l=...) opens the level; the fragment is then removed so a reload doesn't ask again */
+function checkLink() { if (isLevelLink(location.hash)) { const h = location.hash; history.replaceState(null, '', location.pathname + location.search); openSharedLink(host, h); } }
+window.addEventListener('hashchange', checkLink); checkLink();
 (window as unknown as { __K: unknown }).__K = S; // debug handle, as in the prototype
 (window as unknown as { __render: unknown }).__render = render; // debug: draw one frame now (used by visual checks)

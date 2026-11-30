@@ -36,8 +36,8 @@ Goal: a TypeScript and Vite codebase that plays **exactly** like the prototype.
 
 ## Phase 3: Level editor and sharing (no server yet)
 - [ ] An in-game editor (partly done: the sandbox is the editor for fixed parts, "turn into a challenge" sets the inventory, runs the checks and measures findability in a Web Worker; still to do: choosing the goal ball and a dedicated editor for fixed-only parts like walls): place fixed parts, set inventory, set the goal, run a solvability check in a Web Worker using the search tools, and show a findability score.
-- [ ] Share a level by link: compress the level JSON into the URL fragment.
-- [ ] Export and import a level or machine as a file.
+- [x] Share a level by link: compress the level JSON into the URL fragment. (`src/levels/share.ts`: deflate + base64url in `#l=...`, validated and size-capped on open; tests in `tests/share.test.ts`.)
+- [x] Export and import a level or machine as a file. (`*.kontraptzia.json`, `src/levels/files.ts`, validated with `parseLevel` before saving.)
 - [x] **Sandbox machine → challenge (owner request).** From any saved sandbox machine, "turn into a challenge": the owner picks which parts to remove; those become the level's inventory (`inv`), the removed placement becomes `sol`, and the rest becomes locked fixed parts. Before saving, run the same checks as the test suite (empty fails, solution wins, no overlap) and show a findability score. Saved as versioned level JSON, playable and shareable like any other level.
 - [x] Sandbox upgrade: several named machines saved locally, thumbnails, duplicate, delete. (The sandbox board also survives a reload.)
 - [ ] GIF or WebM capture of a run (for social media).

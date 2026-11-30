@@ -5,6 +5,8 @@
 import { allParts } from '../parts';
 import { parseLevel, CURRENT_FORMAT } from '../levels/schema';
 import { checkChallenge, makeChallenge, removalSet } from '../levels/challenge';
+import { decodeLevel, encodeLevel } from '../levels/share';
+import { levelFile, machineFile, readKontraptziaFile } from '../levels/files';
 import type { AnyPart, Level } from '../sim/types';
 import { drawWith } from '../render/draw';
 import { sceneItems } from '../render/scene';
@@ -43,6 +45,8 @@ export function thumbnail(level: Level, placed: AnyPart[], w = 240): string {
 /* ---------- dialogs ---------- */
 export interface LibraryHost {
   sandbox(): Level;
+  /** Is the sandbox open (saving a machine only makes sense there)? */
+  inSandbox(): boolean;
   /** Parts currently on the sandbox board. */
   placed(): AnyPart[];
   setPlaced(p: AnyPart[], machineId: string | null): void;
@@ -69,9 +73,10 @@ export function openLibrary(host: LibraryHost) {
     d.innerHTML = `
       <form method="dialog" class="dlg-head"><h2>המכונות שלי</h2><button class="btn" value="close" aria-label="סגור">✕</button></form>
       <div class="dlg-row">
-        <label>שם <input id="mname" maxlength="40" value="${esc(cur ? (ms.find(m => m.id === cur)?.name || '') : 'מכונה ' + (ms.length + 1))}"></label>
+        ${host.inSandbox() ? `<label>שם <input id="mname" maxlength="40" value="${esc(cur ? (ms.find(m => m.id === cur)?.name || '') : 'מכונה ' + (ms.length + 1))}"></label>
         <button class="btn play" data-a="save-new">שמור כמכונה חדשה</button>
-        ${cur ? '<button class="btn" data-a="save">עדכן את המכונה הפתוחה</button>' : ''}
+        ${cur ? '<button class="btn" data-a="save">עדכן את המכונה הפתוחה</button>' : ''}` : '<span>כדי לשמור מכונה, פתח את ארגז החול.</span>'}
+        <button class="btn" data-a="import">ייבא מקובץ</button>
       </div>
       <div class="cards">${ms.length ? ms.map(m => `
         <div class="mcard${m.id === cur ? ' cur' : ''}">
@@ -81,6 +86,7 @@ export function openLibrary(host: LibraryHost) {
             <button class="btn" data-a="open" data-id="${m.id}">פתח</button>
             <button class="btn" data-a="dup" data-id="${m.id}">שכפל</button>
             <button class="btn" data-a="del" data-id="${m.id}" aria-label="מחק את ${esc(m.name)}">מחק</button>
+            <button class="btn" data-a="mexport" data-id="${m.id}">ייצא לקובץ</button>
             <button class="btn play" data-a="challenge" data-id="${m.id}">הפוך לאתגר</button>
           </div>
         </div>`).join('') : '<p class="empty">עוד אין מכונות שמורות. בנה משהו בארגז החול ושמור אותו כאן.</p>'}</div>
@@ -90,6 +96,8 @@ export function openLibrary(host: LibraryHost) {
           <b>${esc(l.name)}</b><small>${Object.values(l.inv).reduce((a, b) => a + (b || 0), 0)} חלקים לשחקן${l.findability != null ? ' · קל למצוא: ' + (l.findability * 100).toFixed(1) + '%' : ''}</small>
           <div class="acts">
             <button class="btn play" data-a="play" data-id="${l.id}">שחק</button>
+            <button class="btn" data-a="share" data-id="${l.id}">שתף קישור</button>
+            <button class="btn" data-a="lexport" data-id="${l.id}">ייצא לקובץ</button>
             <button class="btn" data-a="dellevel" data-id="${l.id}" aria-label="מחק את ${esc(l.name)}">מחק</button>
           </div>
         </div>`).join('') : '<p class="empty">כאן יופיעו האתגרים שתיצור ממכונות.</p>'}</div>`;
@@ -107,6 +115,10 @@ export function openLibrary(host: LibraryHost) {
     else if (a === 'del') { const m = ms.find(q => q.id === id); if (m && confirm(`למחוק את "${m.name}"? אי אפשר לבטל את זה.`)) { saveMachines(ms.filter(q => q.id !== id)); if (host.currentMachine() === id) host.setPlaced(host.placed(), null); render(); } }
     else if (a === 'challenge') { const m = ms.find(q => q.id === id); if (m) { host.setPlaced(JSON.parse(JSON.stringify(m.placed)), m.id); d.close(); host.startPick(); } }
     else if (a === 'play') { d.close(); host.levelsChanged(id); }
+    else if (a === 'share') { const l = loadMyLevels().find(q => q.id === id); if (l) shareDialog(l); }
+    else if (a === 'lexport') { const l = loadMyLevels().find(q => q.id === id); if (l) download(l.name, levelFile(l)); }
+    else if (a === 'mexport') { const m = ms.find(q => q.id === id); if (m) download(m.name, machineFile(m.name, m.placed)); }
+    else if (a === 'import') importFile(host, render);
     else if (a === 'dellevel') { const ls = loadMyLevels(), l = ls.find(q => q.id === id); if (l && confirm(`למחוק את השלב "${l.name}"? אי אפשר לבטל את זה.`)) { saveMyLevels(ls.filter(q => q.id !== id)); host.levelsChanged(); render(); } }
   };
   render(); d.showModal();
@@ -167,5 +179,82 @@ export function openChallengeDialog(host: LibraryHost, chosen: Set<string>, mach
     const ls = loadMyLevels(); ls.push(final); saveMyLevels(ls);
     d.close(); onDone(); host.levelsChanged(final.id); host.say('השלב נשמר: ' + final.name);
   };
+  d.showModal();
+}
+
+/* ---------- sharing and files ---------- */
+/** Add a level to "my levels" (a new id if one with that id already exists) and return it. */
+export function addMyLevel(L: Level): Level {
+  const ls = loadMyLevels();
+  const lv = { ...L, custom: true, id: ls.some(q => q.id === L.id) ? newId('my') : L.id };
+  ls.push(lv); saveMyLevels(ls); return lv;
+}
+
+const head = (title: string) => `<form method="dialog" class="dlg-head"><h2>${esc(title)}</h2><button class="btn" value="close" aria-label="סגור">✕</button></form>`;
+
+function shareDialog(l: Level) {
+  const d = dialog('share');
+  d.innerHTML = head('שיתוף: ' + l.name) + '<p>מכין קישור...</p>';
+  d.showModal();
+  encodeLevel(l).then(hash => {
+    const url = location.origin + location.pathname + hash;
+    d.innerHTML = head('שיתוף: ' + l.name) +
+      '<p>מי שיפתח את הקישור יוכל לשחק בשלב. השלב נמצא בתוך הקישור עצמו, ולא נשמר בשום שרת.</p>' +
+      `<input id="surl" readonly dir="ltr" value="${esc(url)}" aria-label="הקישור">` +
+      '<div class="dlg-row"><button class="btn play" id="scopy">העתק קישור</button>' + (typeof navigator.share === 'function' ? '<button class="btn" id="snative">שתף…</button>' : '') + '<span id="sdone" role="status"></span></div>';
+    const inp = d.querySelector('#surl') as HTMLInputElement; inp.select();
+    const done = d.querySelector('#sdone') as HTMLElement;
+    (d.querySelector('#scopy') as HTMLElement).onclick = async () => {
+      try { await navigator.clipboard.writeText(url); done.textContent = 'הקישור הועתק'; }
+      catch (e) { inp.select(); done.textContent = 'סמן את הקישור והעתק אותו (Ctrl+C)'; }
+    };
+    const n = d.querySelector('#snative') as HTMLElement | null;
+    if (n) n.onclick = () => { navigator.share({ title: 'קונטרפציה: ' + l.name, url }).catch(() => { /* cancelled */ }); };
+  });
+}
+
+function download(name: string, data: unknown) {
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = name.replace(/[\\/:*?"<>|]+/g, '_') + '.kontraptzia.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function importFile(host: LibraryHost, after: () => void) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => {
+    const file = inp.files && inp.files[0]; if (!file) return;
+    try {
+      if (file.size > 500000) throw new Error('הקובץ גדול מדי');
+      const r = readKontraptziaFile(JSON.parse(await file.text()), host.sandbox());
+      if (r.kind === 'level') { const lv = addMyLevel(r.level); host.levelsChanged(); host.say('השלב יובא: ' + lv.name); }
+      else {
+        const ms = loadMachines();
+        ms.unshift({ id: newId('m'), name: r.name, updated: Date.now(), formatVersion: CURRENT_FORMAT, placed: r.placed, thumb: thumbnail(host.sandbox(), r.placed) });
+        saveMachines(ms); host.say('המכונה יובאה: ' + r.name);
+      }
+      after();
+    } catch (e) { alert('לא הצלחתי לייבא את הקובץ. ודא שזה קובץ שנשמר מקונטרפציה (סיומת .kontraptzia.json).'); console.warn(e); }
+  };
+  inp.click();
+}
+
+/** Someone opened a shared link (#l=...): offer to play the level. */
+export async function openSharedLink(host: LibraryHost, hash: string) {
+  const d = dialog('shared');
+  let L: Level;
+  try { L = await decodeLevel(hash); }
+  catch (e) {
+    d.innerHTML = head('הקישור לא עובד') + '<p>לא הצלחתי לפתוח את השלב מהקישור. אולי הוא נחתך כשהעתיקו אותו. בקש מהשולח לשלוח אותו שוב.</p>';
+    d.showModal(); return;
+  }
+  const same = (a: Level) => JSON.stringify({ ...a, findability: undefined, id: '' }) === JSON.stringify({ ...L, findability: undefined, id: '' });
+  const existing = loadMyLevels().find(same);
+  const n = Object.values(L.inv).reduce((a, b) => a + (b || 0), 0);
+  d.innerHTML = head('קיבלת שלב: ' + L.name) +
+    `<p>${esc(L.text)}</p><p>${n} ${n === 1 ? 'חלק' : 'חלקים'} להניח.${existing ? ' השלב הזה כבר נמצא אצלך.' : ' השלב יישמר ב"השלבים שלי".'}</p>` +
+    '<div class="dlg-row"><button class="btn play" id="splay">שחק</button><button class="btn" id="sno">לא עכשיו</button></div>';
+  (d.querySelector('#splay') as HTMLElement).onclick = () => { const lv = existing || addMyLevel(L); d.close(); host.levelsChanged(lv.id); };
+  (d.querySelector('#sno') as HTMLElement).onclick = () => d.close();
   d.showModal();
 }

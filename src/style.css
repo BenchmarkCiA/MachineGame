@@ -143,3 +143,4 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 .pickbar[hidden]{display:none}
 .art-toy .pickbar{border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
 .art-toy .lv.my{border-style:dashed}
+.dlg #surl{width:100%;font:13px/1.4 monospace;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
