@@ -7,6 +7,8 @@ import { CABLE_MAX } from '../sim/constants';
 import { isLink } from '../parts';
 import { ui, art, T, beamPreview, bulbRanges, ctx, drawBall, drawBg, drawLink, drawPart, drawRope, outline } from './draw';
 import type { BuildView, RunView, View } from './view';
+import type { Trail } from '../sim/trail';
+import type { HintZone } from '../levels/hints';
 
 export interface Item { key: string; sig: string | null; draw: () => void }
 
@@ -30,6 +32,7 @@ function partSig(p: any, extra?: unknown) {
 function buildItems(v: BuildView, out: Item[]) {
   const { parts, anchorPos } = v;
   const tp = id => (parts.find(q => q.id === id) || {}).type;
+  if (art.toy && v.trail && v.trail.length) { const tr = v.trail; out.push({ key: 'trail', sig: 'trail' + v.trailId, draw: () => tr.forEach(drawTrail) }); }
   for (const p of parts) if (p.type === 'belt') {
     const a = anchorPos(p.a), b = anchorPos(p.b);
     if (a && b) out.push({ key: 'L:' + p.id, sig: JSON.stringify([a, b, tp(p.a), tp(p.b)]), draw: () => drawLink('belt', a, b, tp(p.a), tp(p.b)) });
@@ -49,6 +52,7 @@ function buildItems(v: BuildView, out: Item[]) {
   if (v.sel && !isLink(v.sel.type)) { const sel = v.sel; out.push({ key: 'sel', sig: null, draw: () => outline(sel, ui().sel) }); }
   if (drag) out.push({ key: 'drag', sig: null, draw: () => { if (drag.part.type === 'magnifier' && drag.part.x > 0) beamPreview(drag.part, parts.filter(q => q.id !== drag.orig.id)); drawPart(drag.part); outline(drag.part, drag.bad ? ui().bad : ui().sel, 3); if (art.toy && drag.bad) noSign(drag.part.x, drag.part.y); } });
   if (v.marked && v.marked.length) { const mk = v.marked; out.push({ key: 'marked', sig: null, draw: () => { for (const p of mk) { if (isLink(p.type)) { const a = anchorPos(p.a), b = anchorPos(p.b); if (a && b) { ctx.save(); ctx.strokeStyle = ui().hint; ctx.lineWidth = 9; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore(); } } else outline(p, ui().hint, 3.5); } } }); }
+  if (v.zones && v.zones.length) { const zs = v.zones; out.push({ key: 'zones', sig: JSON.stringify(zs), draw: () => zs.forEach(drawZone) }); }
   if (v.hint) { const sol = v.hint; out.push({ key: 'hint', sig: null, draw: () => { ctx.globalAlpha = .55; for (const p of sol) { if (isLink(p.type)) { const a = sol.find(q => q.id === p.a) || anchorPos(p.a), b = sol.find(q => q.id === p.b) || anchorPos(p.b); if (a && b) drawLink(p.type, a, b); } else { drawPart(p); outline(p, ui().hint, 2); } } ctx.globalAlpha = 1; } }); }
 }
 
@@ -117,5 +121,23 @@ function noSign(x: number, y: number) {
   ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fillStyle = '#FFFDF8'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = T.red; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-7, 7); ctx.lineTo(7, -7); ctx.stroke();
   ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = T.ink; ctx.stroke();
+  ctx.restore();
+}
+
+/** The last attempt: a dot every few steps (further apart = faster) and a ring where the ball ended up. */
+function drawTrail(t: Trail) {
+  const color = { red: T.red, blue: '#3E8EDE', bowling: T.iron, cannonball: T.iron, balloon: T.teal }[t.kind], p = t.pts, n = p.length;
+  ctx.save(); ctx.globalAlpha = 0.65; ctx.fillStyle = color;
+  for (let i = 0; i < n; i += 2) { ctx.beginPath(); ctx.arc(p[i], p[i + 1], 3, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.arc(p[n - 2], p[n - 1], t.r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+}
+
+/** Hint step 1 or 2: "something belongs around here". */
+function drawZone(z: HintZone) {
+  ctx.save(); ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7);
+  ctx.globalAlpha = 0.14; ctx.fillStyle = ui().hint; ctx.fill();
+  ctx.globalAlpha = 1; ctx.strokeStyle = ui().hint; ctx.lineWidth = 3.5; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
   ctx.restore();
 }

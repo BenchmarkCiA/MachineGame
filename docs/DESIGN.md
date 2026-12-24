@@ -111,3 +111,7 @@ Phase 2 of the roadmap replaces the canvas drawing with PixiJS and real illustra
 ## Screen fit
 - The whole board and the tray are visible without scrolling on every screen: `fitBoard()` in `src/ui/app.ts` caps the board's width by the height left under the header (CSS variable `--bw`), and the "fit" block at the end of `src/style.css` holds the layouts: laptop (one-line header), narrow (tray is a sideways-scrolling row under the board), phone on its side (tray beside the board). Checked at 375x812, 780x360, 768x1024, 1024x640, 1366x650 and 1920x950.
 - Touch: a tray card scrolls the tray along its direction and drags a part the other way; the tray must not be rebuilt on pointerdown or scrolling breaks. A new part is held 44 px above the finger, a tap may wobble 6 px, and a finger may miss a placed part by up to 16 px. The part tools open below a part that has no room above it.
+
+## Learning from the last attempt
+- Trail: after a run stops, the board keeps faint dots where each ball went (`src/sim/trail.ts`, up to 12 balls), a dot every two steps so wider gaps mean faster, and a ring where it was last. It is replaced by the next run and cleared on a level change or "נקה". The recorder only reads the simulation; `tests/trail.test.ts` checks that recording changes nothing.
+- Hints come in three steps per level (`src/levels/hints.ts`): a wide off-centre circle, then a small circle on the spot with the part named, then the full solution. The bulb button shows how many were used; changing level starts over.

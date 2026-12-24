@@ -4,6 +4,8 @@ import { M } from '../physics/matter';
 import { CABLE_MAX, H, W } from '../sim/constants';
 import { LINKS, PARTS, allParts, isLink, makeBodies, overlaps } from '../parts';
 import { createSim, type Sim } from '../sim/sim';
+import { createTrail, type Trail } from '../sim/trail';
+import { HINT_STEPS, hintFor, type Hint } from '../levels/hints';
 import { LEVELS } from '../levels';
 import type { Level } from '../sim/types';
 import { loadMyLevels, openChallengeDialog, openLibrary, openSharedLink, type LibraryHost, loadMachines } from './library';
@@ -25,7 +27,7 @@ let LV: Level[] = [...LEVELS, ...loadMyLevels()];
 interface UIState {
   li: number; placed: any[]; placedBy: Record<string, any[]>; machineId: string | null; pick: Set<string> | null; mode: 'build' | 'run'; sim: Sim | any; sel: string | null;
   drag: any; armed: string | null; rope: any; link: { kind: string; first: string | null } | null; hist: string[];
-  done: number[]; speed: number; hint: number; winShown: boolean; idn: number;
+  done: number[]; speed: number; hint: number; winShown: boolean; hintStep: number; hintNow: Hint | null; trail: Trail[] | null; trailId: number; idn: number;
   mouse: { x: number; y: number; inside: boolean } | null; kf?: string | null; acc: number; last: number; toast?: { text: string; until: number };
 }
 /** Can part p be an endpoint of a link of this kind? */
@@ -44,7 +46,7 @@ const renderer = usePixi ? createPixiRenderer(cv) : createCanvasRenderer(cv);
 const S: UIState = {
   li: Math.min(store.get('level', 0), LV.length - 1), placed: [], placedBy: {}, machineId: store.get<string | null>('sandboxMachine', null), pick: null, mode: 'build', sim: null, sel: null,
   drag: null, armed: null, rope: null, link: null, hist: [], done: store.get('done', []), speed: 1,
-  hint: 0, winShown: false, idn: 1, mouse: null, acc: 0, last: 0,
+  hint: 0, hintStep: 0, hintNow: null, trail: null, trailId: 0, winShown: false, idn: 1, mouse: null, acc: 0, last: 0,
 };
 const L = () => LV[S.li];
 const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -71,9 +73,11 @@ function view(): View {
     sel: S.sel ? S.placed.find(q => q.id === S.sel) || null : null,
     drag: S.drag ? { part: S.drag.part, orig: S.drag.orig, isNew: S.drag.isNew, bad: S.drag.bad } : null,
     marked: S.pick ? S.placed.filter(p => S.pick!.has(p.id)) : null,
-    hint: S.hint > performance.now() ? L().sol as any[] : null,
+    hint: hinting() && !S.hintNow!.zones ? L().sol as any[] : null, zones: hinting() ? S.hintNow!.zones : null,
+    trail: S.pick ? null : S.trail, trailId: S.trailId,
   };
 }
+function hinting() { return !!S.hintNow && S.hint > performance.now(); }
 function render() { renderer.frame(view()); }
 
 /* ---------- state helpers ---------- */
@@ -214,13 +218,17 @@ function buildHeader() {
   $('speed').classList.toggle('on', S.speed === 2);
   const rb = $('rec'); rb.classList.toggle('recording', !!recording); rb.setAttribute('aria-pressed', String(!!recording));
   (rb.querySelector('.t') as HTMLElement).textContent = recording ? 'עצור הקלטה' : 'הקלט';
-  $('hint').style.display = l.sol.length ? '' : 'none';
+  const hb = $('hint'), next = Math.min(HINT_STEPS, S.hintStep + 1);
+  hb.style.display = l.sol.length ? '' : 'none';
+  hb.title = ['רמז: איפה חסר משהו', 'רמז נוסף: איזה חלק', 'הראה את הפתרון'][next - 1]; hb.setAttribute('aria-label', hb.title);
+  hb.dataset.step = S.hintStep ? S.hintStep + '/' + HINT_STEPS : '';
   const pb = $('pickbar'); pb.hidden = !S.pick;
   if (S.pick) ($('pickgo') as HTMLButtonElement).textContent = `המשך (${S.pick.size} נבחרו)`;
   $('sndi').innerHTML = isMuted() ? ICON.sndOff : ICON.sndOn;
   const bn = $('banner');
   if (S.toast && S.toast.until > performance.now()) { bn.style.display = 'block'; bn.textContent = S.toast.text; setTimeout(buildHeader, 2600); }
   else if (S.link) { bn.style.display = 'block'; const w = { rope: 'מסמר, כדור או בלון', belt: 'גלגל, טחנה, מסוע או מאוורר', cable: 'שקע, מתג, נורה או מאוורר' }[S.link.kind]; bn.textContent = S.link.first ? 'עכשיו בחר את הנקודה השנייה' : 'בחר נקודת חיבור: ' + w; }
+  else if (hinting()) { bn.style.display = 'block'; bn.textContent = S.hintNow!.text; }
   else if (S.pick) { bn.style.display = 'block'; bn.textContent = 'סמן את החלקים שהשחקן יצטרך להניח בעצמו'; }
   else if (S.armed) { bn.style.display = 'block'; bn.textContent = 'הקש על הלוח כדי להניח: ' + PARTS[S.armed].name; }
   else bn.style.display = 'none';
@@ -249,7 +257,7 @@ const host: LibraryHost = {
   placed: () => S.placed,
   setPlaced(p, id) {
     if (!L().sandbox) loadLevel(sandboxIndex());
-    stop(true); snapshot(); S.placed = p; S.machineId = id; store.set('sandboxMachine', id); S.sel = null; refresh();
+    stop(true); snapshot(); S.placed = p; S.trail = null; S.machineId = id; store.set('sandboxMachine', id); S.sel = null; refresh();
   },
   currentMachine: () => S.machineId,
   startPick() {
@@ -293,23 +301,30 @@ function placeTools() {
 function loadLevel(i) {
   save(); stop(true);
   S.li = i; store.set('level', i);
-  S.placed = S.placedBy[L().id] || []; S.pick = null; S.hist = []; S.sel = null; S.armed = null; S.link = null; S.hint = 0;
+  S.placed = S.placedBy[L().id] || []; S.pick = null; S.hist = []; S.sel = null; S.armed = null; S.link = null; S.hint = 0; S.hintStep = 0; S.hintNow = null; S.trail = null;
   $('over').style.display = 'none'; refresh();
 }
 
 /* ---------- run ---------- */
+let trailRec: ReturnType<typeof createTrail> | null = null;
 function start() {
   unlock(); S.sel = null; S.armed = null; S.link = null;
-  S.sim = createSim(L(), S.placed); S.mode = 'run'; S.winShown = false; S.acc = 0; S.last = performance.now();
+  S.sim = createSim(L(), S.placed); trailRec = createTrail(); S.mode = 'run'; S.hint = 0; S.winShown = false; S.acc = 0; S.last = performance.now();
   refresh();
 }
-function stop(silent?) { if (recording) setTimeout(finishRecording, 0); S.mode = 'build'; S.sim = null; $('over').style.display = 'none'; if (!silent) refresh(); }
+function stop(silent?) {
+  if (recording) setTimeout(finishRecording, 0);
+  if (trailRec) { // keep the path of this attempt on the board while the player adjusts the machine
+    S.trail = trailRec.result(); S.trailId++; trailRec = null;
+    if (S.trail.length && art.toy && !store.get('seenTrail', false)) { store.set('seenTrail', true); S.toast = { text: 'הנקודות מראות איפה הכדורים עברו בניסיון האחרון', until: performance.now() + 6000 }; say(S.toast.text); }
+  }
+  S.mode = 'build'; S.sim = null; $('over').style.display = 'none'; if (!silent) refresh(); }
 function showWin() {
   S.winShown = true;
   const l = L(), n = S.placed.length, lastLv = S.li >= LV.length - 1;
   markDone(S.li);
   $('otitle').textContent = l.sandbox ? 'יפה מאוד!' : 'המכונה עבדה!';
-  $('otext').textContent = l.sandbox ? 'הכדור בסל. אפשר להמשיך לבנות.' : `פתרת את "${l.name}" עם ${n} ${n === 1 ? 'חלק' : 'חלקים'}.`;
+  $('otext').textContent = l.sandbox ? 'הכדור בסל. אפשר להמשיך לבנות.' : `פתרת את "${l.name}" עם ${n === 1 ? 'חלק אחד' : n + ' חלקים'}.`;
   $('obtns').innerHTML = `<button class="btn" data-o="again">${ICON.stop}<span>שוב</span></button>` + (lastLv ? '' : `<button class="btn play" data-o="next"><span>${LV[S.li + 1].sandbox ? 'לארגז החול' : 'לשלב הבא'}</span></button>`);
   $('over').style.display = 'grid'; buildLevels();
   say($('otitle').textContent + ' ' + $('otext').textContent);
@@ -318,7 +333,7 @@ function showWin() {
 function frame(now) {
   if (S.mode === 'run' && S.sim) {
     S.acc += Math.min(100, now - S.last) * S.speed; S.last = now;
-    let n = 0; while (S.acc >= 1000 / 60 && n < 8) { S.sim.step(); S.acc -= 1000 / 60; n++; }
+    let n = 0; while (S.acc >= 1000 / 60 && n < 8) { S.sim.step(); trailRec?.record(S.sim); S.acc -= 1000 / 60; n++; }
     for (const s of S.sim.sounds) playSound(s); S.sim.sounds.length = 0;
     if (S.sim.won && !S.winShown && S.sim.t - S.sim.wonAt > 40) showWin();
     // a recording ends 2.5 s after the win (so the confetti is in it), or after 30 s
@@ -443,7 +458,7 @@ $('levels').addEventListener('click', e => { const b = (e.target as HTMLElement)
 $('play').addEventListener('click', () => S.mode === 'run' ? stop() : start());
 $('speed').addEventListener('click', () => { S.speed = S.speed === 1 ? 2 : 1; buildHeader(); });
 $('undo').addEventListener('click', undo);
-$('clear').addEventListener('click', () => { if (!S.placed.length) return; stop(true); snapshot(); S.placed = []; S.sel = null; refresh(); });
+$('clear').addEventListener('click', () => { if (!S.placed.length) return; stop(true); snapshot(); S.placed = []; S.sel = null; S.trail = null; refresh(); });
 /* recording a run as a video */
 let recording: Recording | null = null, recStart = 0;
 function finishRecording() {
@@ -465,7 +480,12 @@ $('pickgo').addEventListener('click', () => {
   openChallengeDialog(host, S.pick, m ? m.name : 'השלב שלי', () => { S.pick = null; });
 });
 $('pickno').addEventListener('click', () => { S.pick = null; refresh(); });
-$('hint').addEventListener('click', () => { if (S.mode === 'run') stop(); S.hint = performance.now() + 3500; });
+let hintTimer = 0;
+$('hint').addEventListener('click', () => {
+  if (S.mode === 'run') stop();
+  S.hintStep = Math.min(HINT_STEPS, S.hintStep + 1); S.hintNow = hintFor(L(), S.hintStep); S.hint = performance.now() + S.hintNow.ms; S.toast = undefined;
+  buildHeader(); say(S.hintNow.text); clearTimeout(hintTimer); hintTimer = window.setTimeout(buildHeader, S.hintNow.ms + 50);
+});
 /* volume panel: effects and music */
 const volp = document.createElement('div'); volp.className = 'volp'; volp.hidden = true;
 volp.innerHTML = '<label>צלילים <input type="range" min="0" max="100" step="5" id="vsfx" aria-label="עוצמת הצלילים"></label><label>מוזיקה <input type="range" min="0" max="100" step="5" id="vmus" aria-label="עוצמת המוזיקה"></label>'

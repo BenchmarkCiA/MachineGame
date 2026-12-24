@@ -307,7 +307,7 @@ export async function openSharedLink(host: LibraryHost, hash: string) {
   const existing = loadMyLevels().find(same);
   const n = Object.values(L.inv).reduce((a, b) => a + (b || 0), 0);
   d.innerHTML = head('קיבלת שלב: ' + L.name) +
-    `<p>${esc(L.text)}</p><p>${n} ${n === 1 ? 'חלק' : 'חלקים'} להניח.${existing ? ' השלב הזה כבר נמצא אצלך.' : ' השלב יישמר ב"השלבים שלי".'}</p>` +
+    `<p>${esc(L.text)}</p><p>${n === 1 ? 'חלק אחד' : n + ' חלקים'} להניח.${existing ? ' השלב הזה כבר נמצא אצלך.' : ' השלב יישמר ב"השלבים שלי".'}</p>` +
     '<div class="dlg-row"><button class="btn play" id="splay">שחק</button><button class="btn" id="sno">לא עכשיו</button></div>';
   (d.querySelector('#splay') as HTMLElement).onclick = () => { const lv = existing || addMyLevel(L); if (!lv) { saveFailed(d, host); return; } d.close(); host.levelsChanged(lv.id); };
   (d.querySelector('#sno') as HTMLElement).onclick = () => d.close();
