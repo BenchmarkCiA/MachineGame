@@ -58,8 +58,6 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 .tray.many .card{width:auto;padding:4px 4px 6px}
 .tray.many .card canvas{width:72px;height:48px}
 .tray.many .card .n{font-size:12px}
-@media(max-width:820px){.main.many{grid-template-columns:minmax(0,1fr)}.tray.many{display:flex}.tray.many .card{width:84px}.main{grid-template-columns:minmax(0,1fr)}.tray{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;order:2}.tray .lbl{text-align:start}}
-@media(max-width:600px){.logo{font-size:24px}.btn .t{display:none}.btn.play{min-width:64px}.card{width:84px}.card canvas{width:72px;height:48px}.goal h1{font-size:19px}.over h2{font-size:30px}.board{margin:6px 6px 14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Toy Workshop look, the default (.art-toy; ?art=classic turns it off). docs/ART_DIRECTION.md, docs/art/.
    Ink outlines 2.5 px with a hard offset shadow, cream cards on a warm page. */
@@ -157,3 +155,79 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 .motion-reduced #rec.recording svg{animation:none}
 @media(prefers-reduced-motion:reduce){#rec.recording svg{animation:none}}
 .savefail{margin:10px 0;padding:8px 12px;border-radius:10px;border:2px solid #C2373C;font-weight:500}
+
+/* ---------- fit: the whole board is visible on every screen (fitBoard in app.ts sets --bw) ---------- */
+.main{justify-content:center;grid-template-columns:128px minmax(0,var(--bw,1fr))}
+.main.many{grid-template-columns:212px minmax(0,var(--bw,1fr))}
+.tray{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.tray .card{touch-action:pan-y;flex:none;max-width:100%}
+.levels{scrollbar-width:none}
+.help.touch{display:none}
+@media(pointer:coarse){.help.touch{display:block}.help.keys{display:none}}
+
+/* laptops: header, level row and buttons share one line */
+@media(min-width:1180px) and (max-height:900px){
+  .wrap{max-width:1300px}
+  header{flex-wrap:nowrap;gap:12px;margin-bottom:8px}
+  .logo{font-size:24px;white-space:nowrap}.logo svg{width:28px;height:28px}
+  .levels{flex-wrap:nowrap;gap:4px;overflow-x:auto;padding:7px 4px 5px;min-width:0}
+  .lv{flex:none;width:31px;height:31px;font-size:13px}
+  .sp{flex:1 0 0}
+  .tools{flex:none;flex-wrap:nowrap;gap:6px}
+  .btn{height:40px;min-width:40px;padding:0 10px}
+  .btn .t{display:none}.btn.play .t,#rec.recording .t{display:inline}
+  .btn.play{min-width:104px}
+  .goal{padding:6px 16px;margin-bottom:6px}
+  .goal .tip{flex-basis:auto}
+}
+
+/* narrow screens: the board on top, the tray as one row that scrolls sideways under it */
+@media(max-width:820px){
+  .wrap{padding:8px 10px 16px}
+  header{gap:4px 10px;margin-bottom:6px}
+  .logo{font-size:22px;flex-basis:100%}.logo svg{width:26px;height:26px}
+  .levels{flex-basis:100%;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:7px 4px 5px}
+  .lv{flex:none;width:36px;height:36px}
+  .sp{display:none}
+  .tools{flex:1;flex-wrap:nowrap;gap:5px}
+  .btn{height:44px;min-width:0;flex:1 1 0;padding:0 4px}
+  .btn .t{display:none}.btn.play{min-width:0;flex:1.7 1 0}
+  .goal{padding:7px 12px;margin-bottom:6px;gap:0 10px}
+  .goal h1{font-size:18px}.goal .g{font-size:15px}.goal .tip{font-size:13px;line-height:1.35}
+  .main,.main.many{grid-template-columns:minmax(0,var(--bw,1fr));gap:8px}
+  .board{margin:4px 3px 6px}
+  .tray,.tray.many{order:2;display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;gap:8px;overflow-x:auto;overflow-y:hidden;padding:8px}
+  .tray .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tray .card,.tray.many .card{width:78px;padding:4px 4px 6px;touch-action:pan-x}
+  .tray .card canvas,.tray.many .card canvas{width:66px;height:44px}
+  .tray .card .n{font-size:12px}
+  .over h2{font-size:26px}.over .box{padding:12px 18px}.over p{margin:4px 0 10px}
+  .over .btn{flex:none;padding:0 14px}
+  .dlg .btn{flex:none;padding:0 12px}.pickbar .btn{flex:none;padding:0 14px}
+  .volp{max-width:calc(100vw - 30px)}
+}
+@media(max-width:820px){.art-toy .board{border-width:6px;border-radius:14px}}
+
+/* a phone on its side: everything in two short rows, the tray beside a board as tall as the screen allows */
+@media(max-height:500px) and (orientation:landscape){
+  .wrap{padding:4px 10px;max-width:none}
+  header{flex-wrap:nowrap;gap:8px;margin-bottom:3px}
+  .logo{display:none}
+  .levels{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:7px 4px 5px}
+  .lv{flex:none;width:32px;height:32px;font-size:13px}
+  .sp{display:none}
+  .tools{flex:none;flex-wrap:nowrap;gap:5px}
+  .btn{height:38px;min-width:40px;flex:none;padding:0 8px}
+  .btn .t{display:none}.btn.play{min-width:58px;flex:none}
+  .goal{flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;padding:1px 12px;margin-bottom:3px;scrollbar-width:none}
+  .goal h1{font-size:15px}.goal .g,.goal .tip{font-size:13px;flex:none}
+  .main,.main.many{grid-template-columns:96px minmax(0,var(--bw,1fr));gap:8px}
+  .board{margin:3px 3px 5px}
+  .tray,.tray.many{order:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:6px;padding:6px;overflow-x:hidden;overflow-y:auto}
+  .tray .lbl{display:none}
+  .tray .card,.tray.many .card{width:76px;padding:3px 3px 5px;touch-action:pan-y}
+  .tray .card canvas,.tray.many .card canvas{width:60px;height:40px}
+  .tray .card .n{font-size:11px}
+  .over h2{font-size:26px}.over .box{padding:10px 18px}.over p{margin:3px 0 8px}
+  .art-toy .board{border-width:5px;border-radius:12px}
+}

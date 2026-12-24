@@ -177,13 +177,20 @@ const ICON: Record<string, string> = {
 };
 const iconCache: Record<string, HTMLCanvasElement> = {};
 const ORDER = ['ramp', 'trampoline', 'ball', 'bowling', 'cannon', 'glove', 'seesaw', 'nail', 'rope', 'fan', 'balloon', 'conveyor', 'domino', 'scissors', 'spikes', 'outlet', 'switch', 'cable', 'bulb', 'magnifier', 'gear', 'belt', 'mousewheel', 'windmill'];
+let navLevel = -1;
 function buildLevels() {
   let my = 0;
-  $('levels').innerHTML = LV.map((l, i) => `<button class="lv${isDone(i) ? ' done' : ''}${l.custom ? ' my' : ''}${i === S.li ? ' cur' : ''}" data-i="${i}" title="${esc(l.name)}" aria-label="${l.custom ? 'השלב שלי' : 'שלב ' + (i + 1)}: ${esc(l.name)}">${l.sandbox ? '∞' : l.custom ? '★' + (++my) : i + 1}</button>`).join('');
+  const nav = $('levels'), x = nav.scrollLeft;
+  nav.innerHTML = LV.map((l, i) => `<button class="lv${isDone(i) ? ' done' : ''}${l.custom ? ' my' : ''}${i === S.li ? ' cur' : ''}" data-i="${i}" title="${esc(l.name)}" aria-label="${l.custom ? 'השלב שלי' : 'שלב ' + (i + 1)}: ${esc(l.name)}">${l.sandbox ? '∞' : l.custom ? '★' + (++my) : i + 1}</button>`).join('');
+  nav.scrollLeft = x;
+  if (navLevel !== S.li) { // on a phone the level row scrolls: bring the current level into view
+    navLevel = S.li; const c = nav.querySelector<HTMLElement>('.cur');
+    if (c) { const a = nav.getBoundingClientRect(), b = c.getBoundingClientRect(); nav.scrollLeft += (b.left + b.right - a.left - a.right) / 2; }
+  }
 }
 function buildTray() {
   const types = ORDER.filter(t => L().inv[t]);
-  const tray = $('tray'); tray.innerHTML = '<div class="lbl">החלקים שלך</div>';
+  const tray = $('tray'), sx = tray.scrollLeft, sy = tray.scrollTop; tray.innerHTML = '<div class="lbl">החלקים שלך</div>';
   const many = types.length > 8; tray.classList.toggle('many', many); tray.parentElement!.classList.toggle('many', many);
   for (const t of types) {
     const n = left(t), d = document.createElement('button');
@@ -195,6 +202,7 @@ function buildTray() {
     d.insertBefore(c, d.lastChild);
     tray.appendChild(d);
   }
+  tray.scrollLeft = sx; tray.scrollTop = sy;
 }
 
 function buildHeader() {
@@ -219,7 +227,7 @@ function buildHeader() {
 }
 let draftWarned = false;
 function refresh() {
-  buildLevels(); buildTray(); buildHeader(); placeTools(); setMusic(L().sandbox ? 'sandbox' : 'levels');
+  buildLevels(); buildTray(); buildHeader(); fitBoard(); placeTools(); setMusic(L().sandbox ? 'sandbox' : 'levels');
   // the sandbox survives a reload; if the browser refuses to save, say so once
   if (L().sandbox && !store.set('sandboxDraft', S.placed) && !draftWarned) {
     draftWarned = true; S.toast = { text: 'הדפדפן לא מצליח לשמור. ייצא את המכונה לקובץ', until: performance.now() + 5000 }; say(S.toast.text); buildHeader();
@@ -271,12 +279,15 @@ function placeTools() {
   }
   b.push(['del', 'מחק']);
   el.innerHTML = b.map(([k, t]) => `<button data-k="${k}" title="${t}" aria-label="${t}" class="${k === 'del' ? 'del' : ''}">${ICON[k]}</button>`).join('');
-  let x = p.x, y = p.y;
-  if (isLink(p.type)) { const a = anchorPos(p.a), c = anchorPos(p.b); x = (a.x + c.x) / 2; y = (a.y + c.y) / 2; }
-  else { const mb = makeBodies(p); y = Math.min(...mb.bodies.map(q => q.bounds.min.y)); }
+  let x = p.x, y = p.y, yMax = p.y;
+  if (isLink(p.type)) { const a = anchorPos(p.a), c = anchorPos(p.b); x = (a.x + c.x) / 2; y = yMax = (a.y + c.y) / 2; }
+  else { const mb = makeBodies(p); y = Math.min(...mb.bodies.map(q => q.bounds.min.y)); yMax = Math.max(...mb.bodies.map(q => q.bounds.max.y)); }
   const r = cv.getBoundingClientRect(), s = r.width / W;
-  const px = Math.max(110, Math.min(r.width - 110, x * s)), py = Math.max(56, y * s - 10);
-  el.style.left = px + 'px'; el.style.top = py + 'px'; el.style.display = 'flex';
+  el.style.display = 'flex';
+  // above the part, or below it when there is no room above, so the part itself stays visible
+  const half = el.offsetWidth / 2 + 4, h = el.offsetHeight + 4, above = y * s - 10, below = yMax * s + 10 + h;
+  const px = Math.max(half, Math.min(r.width - half, x * s)), py = above >= h ? above : below <= r.height ? below : h;
+  el.style.left = px + 'px'; el.style.top = py + 'px';
 }
 
 function loadLevel(i) {
@@ -320,12 +331,21 @@ function frame(now) {
 /* ---------- input ---------- */
 function toWorld(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom }; }
 
+/** hitPart, but a finger may miss by a few pixels: also look in two rings around the touch. */
+function hitNear(e: PointerEvent, w, includeLocked: boolean) {
+  const p = hitPart(w.x, w.y, includeLocked);
+  if (p || e.pointerType !== 'touch') return p;
+  const k = W / cv.getBoundingClientRect().width;
+  for (const r of [8 * k, 16 * k]) for (let i = 0; i < 8; i++) { const q = hitPart(w.x + Math.cos(i * Math.PI / 4) * r, w.y + Math.sin(i * Math.PI / 4) * r, includeLocked); if (q) return q; }
+  return null;
+}
+
 cv.addEventListener('pointerdown', e => {
   unlock(); if (S.mode !== 'build') return;
   const w = toWorld(e); S.mouse = w;
-  if (S.pick) { const p = hitPart(w.x, w.y, false) || hitRope(w.x, w.y); if (p) togglePick(p.id); return; }
+  if (S.pick) { const p = hitNear(e, w, false) || hitRope(w.x, w.y); if (p) togglePick(p.id); return; }
   if (S.link) {
-    const p = hitPart(w.x, w.y, true);
+    const p = hitNear(e, w, true);
     if (p && ok4(S.link.kind, p)) linkPick(p); else S.link = null;
     refresh(); return;
   }
@@ -334,9 +354,9 @@ cv.addEventListener('pointerdown', e => {
     if (bad(p)) playSound({ k: 'bad' }); else { snapshot(); S.placed.push(p); S.sel = p.id; playSound({ k: 'place' }); }
     refresh(); return;
   }
-  const p = hitPart(w.x, w.y, false);
+  const p = hitPart(w.x, w.y, false) || (hitRope(w.x, w.y) ? null : hitNear(e, w, false));
   if (p) {
-    S.sel = p.id; S.drag = { part: Object.assign({}, p), orig: p, ox: w.x - p.x, oy: w.y - p.y, moved: false, isNew: false };
+    S.sel = p.id; S.drag = { part: Object.assign({}, p), orig: p, ox: w.x - p.x, oy: w.y - p.y, moved: false, isNew: false, sx: e.clientX, sy: e.clientY, slop: e.pointerType === 'touch' ? 6 : 2 };
     cv.setPointerCapture(e.pointerId);
   } else { const r = hitRope(w.x, w.y); S.sel = r ? r.id : null; }
   refresh();
@@ -344,17 +364,18 @@ cv.addEventListener('pointerdown', e => {
 window.addEventListener('pointermove', e => {
   const w = toWorld(e); S.mouse = w;
   if (!S.drag) return;
-  const d = S.drag; d.moved = d.moved || Math.hypot(w.x - d.ox - d.part.x, w.y - d.oy - d.part.y) > 3 || d.isNew;
+  const d = S.drag; d.moved = d.moved || Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > d.slop;
+  if (!d.moved) return; // still a tap
   d.part.x = Math.round((w.x - d.ox) / 5) * 5; d.part.y = Math.round((w.y - d.oy) / 5) * 5;
-  d.inside = w.inside;
+  d.inside = d.part.x >= 0 && d.part.x <= W && d.part.y >= 0 && d.part.y <= H; // the part, not the finger
   const others = S.placed.filter(q => q.id !== d.orig.id);
-  d.bad = !w.inside || overlaps(d.part, allParts(L(), others)) || (!d.isNew && cablesTooLong(allParts(L(), others.concat([d.part]))));
+  d.bad = !d.inside || overlaps(d.part, allParts(L(), others)) || (!d.isNew && cablesTooLong(allParts(L(), others.concat([d.part]))));
   placeTools();
 });
 window.addEventListener('pointerup', () => {
   const d = S.drag; if (!d) return; S.drag = null;
   if (d.isNew) {
-    if (!d.moved || !d.inside) { if (!d.moved) S.armed = d.part.type; }
+    if (!d.moved || !d.inside) { if (!d.moved) S.armed = d.wasArmed ? null : d.part.type; }
     else if (d.bad) playSound({ k: 'bad' });
     else { snapshot(); S.placed.push(Object.assign({}, d.part)); S.sel = d.part.id; playSound({ k: 'place' }); }
   } else if (d.moved) {
@@ -369,12 +390,19 @@ $('tray').addEventListener('pointerdown', e => {
   const c = (e.target as HTMLElement).closest<HTMLElement>('.card'); if (!c || S.mode !== 'build') return; unlock();
   const t = c.dataset.t!; if (left(t) <= 0) { playSound({ k: 'bad' }); return; }
   e.preventDefault();
-  if (isLink(t)) { S.link = S.link && S.link.kind === t ? null : { kind: t, first: null }; S.armed = null; S.sel = null; refresh(); return; }
-  if (S.armed === t) { S.armed = null; refresh(); return; }
+  if (isLink(t)) return; // on click, below: a touch here may be the start of a scroll
+  const wasArmed = S.armed === t;
   S.armed = null; S.link = null; S.sel = null;
   const p = newPart(t, -100, -100);
-  S.drag = { part: p, orig: p, ox: 0, oy: 0, moved: false, isNew: true, bad: true };
-  refresh();
+  // under a finger the part would be hidden, so it is held a little above it
+  const lift = e.pointerType === 'touch' ? 44 * H / cv.getBoundingClientRect().height : 0;
+  S.drag = { part: p, orig: p, ox: 0, oy: lift, moved: false, isNew: true, bad: true, wasArmed, sx: e.clientX, sy: e.clientY, slop: e.pointerType === 'touch' ? 6 : 2 };
+  buildHeader(); placeTools(); // not the tray: rebuilding it under the finger would stop it from scrolling
+});
+$('tray').addEventListener('click', e => {
+  const c = (e.target as HTMLElement).closest<HTMLElement>('.card'), t = c && c.dataset.t;
+  if (!t || !isLink(t) || !e.detail || S.mode !== 'build' || left(t) <= 0) return; // detail 0: the keyboard, handled below
+  S.link = S.link && S.link.kind === t ? null : { kind: t, first: null }; S.armed = null; S.sel = null; refresh();
 });
 $('tray').addEventListener('keydown', e => {
   const c = (e.target as HTMLElement).closest<HTMLElement>('.card'); if (!c || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault();
@@ -485,12 +513,26 @@ window.addEventListener('keydown', e => {
   else if (k.startsWith('arrow')) { e.preventDefault(); const st = e.shiftKey ? 20 : 5; const d = ({ arrowleft: [-st, 0], arrowright: [st, 0], arrowup: [0, -st], arrowdown: [0, st] } as Record<string, number[]>)[k]; editSel(t => { t.x += d[0]; t.y += d[1]; }); }
 });
 
+/** The board keeps its 5:3 shape and must be fully visible: cap its width by the height that is left
+ *  under the header, and give a side tray the board's height to scroll in (style.css, "fit"). */
+const sideTray = matchMedia('(min-width:821px),(max-height:500px) and (orientation:landscape)');
+function fitBoard() {
+  const main = $('tray').parentElement!, board = $('board'), tray = $('tray'), side = sideTray.matches;
+  const top = main.getBoundingClientRect().top + window.scrollY, frame = board.offsetHeight - cv.offsetHeight;
+  const room = window.innerHeight - top - frame - (side ? 18 : tray.offsetHeight + 24);
+  const min = side ? (window.innerHeight < 500 ? 260 : 420) : 280;
+  main.style.setProperty('--bw', Math.round(Math.max(min, room * W / H) + board.offsetWidth - cv.offsetWidth) + 'px');
+  tray.style.maxHeight = side ? board.offsetHeight + 'px' : '';
+}
+
 function resize() {
+  fitBoard();
   const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.round(r.width * dpr); if (w && cv.width !== w) { cv.width = w; cv.height = Math.round(w * H / W); }
   placeTools();
 }
 const ro = new ResizeObserver(resize); ro.observe(cv);
+window.addEventListener('resize', resize); document.fonts?.ready.then(resize);
 S.placedBy.sandbox = repairPartIds(store.get<any[]>('sandboxDraft', []), LEVELS.find(l => l.sandbox)!.fixed.map(p => p.id));
 S.placed = S.placedBy[L().id] || []; refresh(); resize(); requestAnimationFrame(frame);
 /* a shared level link (#l=...) opens the level; the fragment is then removed so a reload doesn't ask again */

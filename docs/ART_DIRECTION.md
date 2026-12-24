@@ -9,7 +9,7 @@ The owner compared three directions (toy workshop, engineer's blueprint, paper d
 A warm toy kit made of painted wood and rubber. Chunky, friendly and tactile. Reads like a children's construction set, not like a technical drawing.
 
 ## Rules
-- **Outline:** every part and UI element has a dark brown outline `#3A2A1E`, 3 px at 1× scale, round joins and caps. It stays 3 px at any zoom (scale stroke separately from geometry).
+- **Outline:** every part and UI element has a dark brown outline `#3A2A1E`, 3 px at 1× scale, round joins and caps. It stays 3 px at any zoom (scale stroke separately from geometry). Exception: on a phone-sized board (under 0.65 CSS px per world unit) lines thin out with the board, down to 40%, because a constant 3 px hid small parts (`ink()` in `src/render/draw.ts`).
 - **Fills:** flat colours from the palette, 2 to 3 per part. No gradients. At most one white highlight (opacity about 0.75) per round object.
 - **Shadows:** UI cards and buttons use a hard offset shadow `0 3–6px 0 #3A2A1E` (no blur). Parts on the board have no shadow, or a very soft contact shadow only.
 - **Colour roles:** yellow `#FFC83D` is reserved for things that trigger or carry energy (trigger plates, sparks, light beams, direction arrows, aim previews). Rubber red `#E5484D` is reserved for the goal ball and the glove. Never use red and green alone to tell states apart.

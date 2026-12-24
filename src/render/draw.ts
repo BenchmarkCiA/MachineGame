@@ -20,8 +20,14 @@ export function setContext(c: CanvasRenderingContext2D) { ctx = c; }
 export const art = { toy: false };
 /** Toy Workshop palette (docs/ART_DIRECTION.md). */
 export const T = { ink: '#3A2A1E', wood: '#C98A4B', woodL: '#E3B07A', grain: '#A86B33', red: '#E5484D', yellow: '#FFC83D', teal: '#2BA59A', metal: '#4F7CAC', steel: '#9AA7B4', iron: '#3E4450', wall: '#D9C7A7', hatch: '#B9A27C', board: '#FBF5EA', dot: '#E3D3B8' };
-/** A line width in world units that renders as w CSS pixels whatever the zoom (outlines stay 3 px). */
-export function ink(w = 3) { const m = ctx.getTransform(), dpr = Math.min(window.devicePixelRatio || 1, 2); return w * dpr / (Math.hypot(m.a, m.b) || 1); }
+/** A line width in world units that renders as w CSS pixels whatever the zoom (outlines stay 3 px).
+ *  Below INK_FULL CSS px per unit (a phone-sized board) lines thin out with the board: at a constant
+ *  3 px a 10 px ball would be nearly all outline. */
+const INK_FULL = 0.65, INK_MIN = 0.4;
+export function ink(w = 3) {
+  const m = ctx.getTransform(), dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.hypot(m.a, m.b) || 1;
+  return w * dpr / px * Math.max(INK_MIN, Math.min(1, px / dpr / INK_FULL));
+}
 function toyBg(build: boolean) {
   ctx.fillStyle = T.board; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = T.dot; ctx.globalAlpha = build ? 1 : 0.55;
