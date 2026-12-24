@@ -156,3 +156,4 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 @keyframes recblink{50%{opacity:.3}}
 .motion-reduced #rec.recording svg{animation:none}
 @media(prefers-reduced-motion:reduce){#rec.recording svg{animation:none}}
+.savefail{margin:10px 0;padding:8px 12px;border-radius:10px;border:2px solid #C2373C;font-weight:500}

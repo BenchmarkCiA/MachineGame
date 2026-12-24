@@ -7,6 +7,8 @@ import { parseLevel, CURRENT_FORMAT } from '../levels/schema';
 import { checkChallenge, goalCandidates, makeChallenge, removalSet } from '../levels/challenge';
 import { decodeLevel, encodeLevel } from '../levels/share';
 import { levelFile, machineFile, readKontraptziaFile } from '../levels/files';
+import { repairPartIds } from '../levels/ids';
+import { LEVELS } from '../levels';
 import type { AnyPart, Level, Part } from '../sim/types';
 import { drawWith } from '../render/draw';
 import { sceneItems } from '../render/scene';
@@ -17,16 +19,25 @@ export interface Machine { id: string; name: string; updated: number; formatVers
 /* ---------- storage ---------- */
 export function loadMachines(): Machine[] {
   const raw = store.get<Machine[]>('machines', []);
-  return Array.isArray(raw) ? raw.filter(m => m && Array.isArray(m.placed)) : [];
+  const reserved = LEVELS.find(l => l.sandbox)!.fixed.map(p => p.id);
+  return Array.isArray(raw) ? raw.filter(m => m && Array.isArray(m.placed)).map(m => ({ ...m, placed: repairPartIds(m.placed, reserved) })) : [];
 }
-function saveMachines(list: Machine[]) { store.set('machines', list); }
+function saveMachines(list: Machine[]): boolean { return store.set('machines', list); }
 
 export function loadMyLevels(): Level[] {
   const raw = store.get<unknown[]>('myLevels', []), out: Level[] = [];
   for (const r of Array.isArray(raw) ? raw : []) { try { out.push(parseLevel(r)); } catch (e) { console.warn('skipping a saved level that no longer loads', e); } }
   return out;
 }
-function saveMyLevels(list: Level[]) { store.set('myLevels', list); }
+function saveMyLevels(list: Level[]): boolean { return store.set('myLevels', list); }
+
+/** The browser refused to save: say it where the player is looking. */
+function saveFailed(d: HTMLElement, host: LibraryHost) {
+  const text = 'לא הצלחתי לשמור: האחסון של הדפדפן מלא או חסום. מחק מכונות ישנות, או ייצא לקובץ כדי לא לאבד אותן.';
+  let p = d.querySelector('.savefail');
+  if (!p) { p = document.createElement('p'); p.className = 'savefail'; d.querySelector('.dlg-head')!.after(p); }
+  p.textContent = text; p.scrollIntoView({ block: 'nearest' }); host.say(text);
+}
 
 const newId = (p: string) => p + '-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 
@@ -109,9 +120,10 @@ export function openLibrary(host: LibraryHost) {
       const placed = JSON.parse(JSON.stringify(host.placed()));
       const m: Machine = { id: a === 'save' && host.currentMachine() ? host.currentMachine()! : newId('m'), name, updated: Date.now(), formatVersion: CURRENT_FORMAT, placed, thumb: thumbnail(host.sandbox(), placed) };
       const i = ms.findIndex(q => q.id === m.id); if (i >= 0) ms[i] = m; else ms.unshift(m);
-      saveMachines(ms); host.setPlaced(placed, m.id); host.say('המכונה נשמרה: ' + name); render();
+      if (!saveMachines(ms)) { saveFailed(d, host); return; }
+      host.setPlaced(placed, m.id); host.say('המכונה נשמרה: ' + name); render();
     } else if (a === 'open') { const m = ms.find(q => q.id === id); if (m) { host.setPlaced(JSON.parse(JSON.stringify(m.placed)), m.id); d.close(); host.say('נפתחה: ' + m.name); } }
-    else if (a === 'dup') { const m = ms.find(q => q.id === id); if (m) { ms.unshift({ ...m, id: newId('m'), name: m.name + ' (עותק)', updated: Date.now() }); saveMachines(ms); render(); } }
+    else if (a === 'dup') { const m = ms.find(q => q.id === id); if (m) { ms.unshift({ ...m, id: newId('m'), name: m.name + ' (עותק)', updated: Date.now() }); if (saveMachines(ms)) render(); else saveFailed(d, host); } }
     else if (a === 'del') { const m = ms.find(q => q.id === id); if (m && confirm(`למחוק את "${m.name}"? אי אפשר לבטל את זה.`)) { saveMachines(ms.filter(q => q.id !== id)); if (host.currentMachine() === id) host.setPlaced(host.placed(), null); render(); } }
     else if (a === 'challenge') { const m = ms.find(q => q.id === id); if (m) { host.setPlaced(JSON.parse(JSON.stringify(m.placed)), m.id); d.close(); host.startPick(); } }
     else if (a === 'play') { d.close(); host.levelsChanged(id); }
@@ -217,18 +229,19 @@ export function openChallengeDialog(host: LibraryHost, chosen: Set<string>, mach
     if (!checksOk) return;
     const final = build();
     if (share != null) final.findability = Math.round(share * 10000) / 10000;
-    const ls = loadMyLevels(); ls.push(final); saveMyLevels(ls);
+    const ls = loadMyLevels(); ls.push(final);
+    if (!saveMyLevels(ls)) { saveFailed(d, host); return; }
     d.close(); onDone(); host.levelsChanged(final.id); host.say('השלב נשמר: ' + final.name);
   };
   d.showModal(); drawGoalPic(); runChecks();
 }
 
 /* ---------- sharing and files ---------- */
-/** Add a level to "my levels" (a new id if one with that id already exists) and return it. */
-export function addMyLevel(L: Level): Level {
+/** Add a level to "my levels" (a new id if one with that id already exists). Null if it could not be saved. */
+export function addMyLevel(L: Level): Level | null {
   const ls = loadMyLevels();
   const lv = { ...L, custom: true, id: ls.some(q => q.id === L.id) ? newId('my') : L.id };
-  ls.push(lv); saveMyLevels(ls); return lv;
+  ls.push(lv); return saveMyLevels(ls) ? lv : null;
 }
 
 const head = (title: string) => `<form method="dialog" class="dlg-head"><h2>${esc(title)}</h2><button class="btn" value="close" aria-label="סגור">✕</button></form>`;
@@ -268,11 +281,12 @@ function importFile(host: LibraryHost, after: () => void) {
     try {
       if (file.size > 500000) throw new Error('הקובץ גדול מדי');
       const r = readKontraptziaFile(JSON.parse(await file.text()), host.sandbox());
-      if (r.kind === 'level') { const lv = addMyLevel(r.level); host.levelsChanged(); host.say('השלב יובא: ' + lv.name); }
+      if (r.kind === 'level') { const lv = addMyLevel(r.level); if (!lv) { saveFailed(dialog('lib'), host); return; } host.levelsChanged(); host.say('השלב יובא: ' + lv.name); }
       else {
         const ms = loadMachines();
         ms.unshift({ id: newId('m'), name: r.name, updated: Date.now(), formatVersion: CURRENT_FORMAT, placed: r.placed, thumb: thumbnail(host.sandbox(), r.placed) });
-        saveMachines(ms); host.say('המכונה יובאה: ' + r.name);
+        if (!saveMachines(ms)) { saveFailed(dialog('lib'), host); return; }
+        host.say('המכונה יובאה: ' + r.name);
       }
       after();
     } catch (e) { alert('לא הצלחתי לייבא את הקובץ. ודא שזה קובץ שנשמר מהמשחק (קובץ .json מכפתור "ייצא לקובץ").'); console.warn(e); }
@@ -295,7 +309,7 @@ export async function openSharedLink(host: LibraryHost, hash: string) {
   d.innerHTML = head('קיבלת שלב: ' + L.name) +
     `<p>${esc(L.text)}</p><p>${n} ${n === 1 ? 'חלק' : 'חלקים'} להניח.${existing ? ' השלב הזה כבר נמצא אצלך.' : ' השלב יישמר ב"השלבים שלי".'}</p>` +
     '<div class="dlg-row"><button class="btn play" id="splay">שחק</button><button class="btn" id="sno">לא עכשיו</button></div>';
-  (d.querySelector('#splay') as HTMLElement).onclick = () => { const lv = existing || addMyLevel(L); d.close(); host.levelsChanged(lv.id); };
+  (d.querySelector('#splay') as HTMLElement).onclick = () => { const lv = existing || addMyLevel(L); if (!lv) { saveFailed(d, host); return; } d.close(); host.levelsChanged(lv.id); };
   (d.querySelector('#sno') as HTMLElement).onclick = () => d.close();
   d.showModal();
 }

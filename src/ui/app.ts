@@ -8,6 +8,7 @@ import { LEVELS } from '../levels';
 import type { Level } from '../sim/types';
 import { loadMyLevels, openChallengeDialog, openLibrary, openSharedLink, type LibraryHost, loadMachines } from './library';
 import { isLevelLink } from '../levels/share';
+import { freshPartId, repairPartIds } from '../levels/ids';
 import { canRecord, showVideoDialog, startRecording, type Recording } from './record';
 import { createCanvasRenderer } from '../render/canvas';
 import { createPixiRenderer, webglAvailable } from '../render/pixi';
@@ -81,8 +82,13 @@ function left(type) { return (L().inv[type] || 0) - used(type); }
 function snapshot() { S.hist.push(JSON.stringify(S.placed)); if (S.hist.length > 80) S.hist.shift(); }
 function save() { S.placedBy[L().id] = S.placed; }
 
+/** An id no part of this level uses: not the fixed parts, the stored solution or what is on the board. */
+function newId() {
+  const id = freshPartId(new Set([...L().fixed, ...L().sol, ...S.placed].map(p => p.id)), S.idn);
+  S.idn = +id.slice(1) + 1; return id;
+}
 function newPart(type, x, y) {
-  const p: any = { id: 'p' + (S.idn++), type, x: Math.round(x / 5) * 5, y: Math.round(y / 5) * 5, a: 0 };
+  const p: any = { id: newId(), type, x: Math.round(x / 5) * 5, y: Math.round(y / 5) * 5, a: 0 };
   if (type === 'ramp') p.len = 200;
   return p;
 }
@@ -122,7 +128,7 @@ function linkPick(p) {
   const f = S.link!.first, dup = allBuild().some(r => r.type === kind && ((r.a === f && r.b === p.id) || (r.b === f && r.a === p.id)));
   const fa = allBuild().find(q => q.id === f), far = kind === 'cable' && Math.hypot(fa.x - p.x, fa.y - p.y) > CABLE_MAX;
   if (far) { playSound({ k: 'bad' }); S.toast = { text: 'הכבל קצר מדי, צריך לחבר דרך משהו באמצע', until: performance.now() + 2500 }; say(S.toast.text); }
-  else if (!dup) { snapshot(); const r = { id: 'p' + (S.idn++), type: kind, a: f, b: p.id }; S.placed.push(r); S.sel = r.id; playSound({ k: 'place' }); say(PARTS[kind].name + ' חובר.'); }
+  else if (!dup) { snapshot(); const r = { id: newId(), type: kind, a: f, b: p.id }; S.placed.push(r); S.sel = r.id; playSound({ k: 'place' }); say(PARTS[kind].name + ' חובר.'); }
   S.link = null; S.kf = null;
 }
 
@@ -136,7 +142,6 @@ function placeByKeyboard(t: string) {
     for (let i = 0; i < n; i++) {
       const an = i / n * Math.PI * 2, p = newPart(t, 500 + Math.cos(an) * r, 290 + Math.sin(an) * r * 0.6);
       if (!bad(p)) { snapshot(); S.placed.push(p); S.sel = p.id; playSound({ k: 'place' }); refresh(); cv.focus(); say(PARTS[t].name + ' הונח על הלוח. חיצים להזזה, Q ו-E לסיבוב, Delete למחיקה, רווח להפעלה.'); return; }
-      S.idn--; // newPart took an id; give it back
     }
   }
   playSound({ k: 'bad' }); say('אין מקום פנוי על הלוח.');
@@ -212,9 +217,13 @@ function buildHeader() {
   else if (S.armed) { bn.style.display = 'block'; bn.textContent = 'הקש על הלוח כדי להניח: ' + PARTS[S.armed].name; }
   else bn.style.display = 'none';
 }
+let draftWarned = false;
 function refresh() {
   buildLevels(); buildTray(); buildHeader(); placeTools(); setMusic(L().sandbox ? 'sandbox' : 'levels');
-  if (L().sandbox) store.set('sandboxDraft', S.placed); // the sandbox survives a reload
+  // the sandbox survives a reload; if the browser refuses to save, say so once
+  if (L().sandbox && !store.set('sandboxDraft', S.placed) && !draftWarned) {
+    draftWarned = true; S.toast = { text: 'הדפדפן לא מצליח לשמור. ייצא את המכונה לקובץ', until: performance.now() + 5000 }; say(S.toast.text); buildHeader();
+  }
 }
 
 /* ---------- machines and challenges (phase 3) ---------- */
@@ -354,6 +363,8 @@ window.addEventListener('pointerup', () => {
   }
   refresh();
 });
+// the system took the touch away (a call, a gesture): put the part back where it was
+window.addEventListener('pointercancel', () => { if (S.drag) { S.drag = null; refresh(); } });
 $('tray').addEventListener('pointerdown', e => {
   const c = (e.target as HTMLElement).closest<HTMLElement>('.card'); if (!c || S.mode !== 'build') return; unlock();
   const t = c.dataset.t!; if (left(t) <= 0) { playSound({ k: 'bad' }); return; }
@@ -450,10 +461,14 @@ $('obtns').addEventListener('click', e => {
 });
 function undo() { if (S.mode === 'run') stop(true); const h = S.hist.pop(); if (h != null) { S.placed = JSON.parse(h); S.sel = null; } refresh(); }
 
+/** The key's Latin letter whatever the keyboard layout: with a Hebrew keyboard, by its place on the keyboard. */
+function letter(e: KeyboardEvent) { return /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : e.key.toLowerCase(); }
+
 window.addEventListener('keydown', e => {
   unlock();
   if ((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('input,textarea,select')) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (document.querySelector('dialog[open]')) return; // the keys belong to the open dialog, not to the board behind it
+  if (e.ctrlKey || e.metaKey) { if (letter(e) === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } return; } // other shortcuts are the browser's
   if (S.pick && document.activeElement === cv && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (S.sel) togglePick(S.sel); return; }
   if (e.key === ' ' && !((e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('button'))) { e.preventDefault(); S.mode === 'run' ? stop() : start(); return; }
   if (e.key === 'Escape') { S.armed = null; S.link = null; S.kf = null; S.sel = null; refresh(); return; }
@@ -462,10 +477,10 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Enter' && S.link && S.kf) { const p = allBuild().find(q => q.id === S.kf); if (p) linkPick(p); refresh(); return; }
   }
   if (S.mode !== 'build' || !S.sel) return;
-  const k = e.key.toLowerCase();
+  const k = letter(e);
   if (k === 'q' || k === '[' || k === '/') rotateSel(-15);
-  else if (k === 'e' || k === ']' || k === 'ק') rotateSel(15);
-  else if (k === 'f' || k === 'כ') { const p = S.placed.find(q => q.id === S.sel); if (p && PARTS[p.type].flip) editSel(t => t.flip = !t.flip); }
+  else if (k === 'e' || k === ']') rotateSel(15);
+  else if (k === 'f') { const p = S.placed.find(q => q.id === S.sel); if (p && PARTS[p.type].flip) editSel(t => t.flip = !t.flip); }
   else if (k === 'delete' || k === 'backspace') { snapshot(); removePart(S.sel); refresh(); }
   else if (k.startsWith('arrow')) { e.preventDefault(); const st = e.shiftKey ? 20 : 5; const d = ({ arrowleft: [-st, 0], arrowright: [st, 0], arrowup: [0, -st], arrowdown: [0, st] } as Record<string, number[]>)[k]; editSel(t => { t.x += d[0]; t.y += d[1]; }); }
 });
@@ -476,7 +491,7 @@ function resize() {
   placeTools();
 }
 const ro = new ResizeObserver(resize); ro.observe(cv);
-S.placedBy.sandbox = store.get<any[]>('sandboxDraft', []);
+S.placedBy.sandbox = repairPartIds(store.get<any[]>('sandboxDraft', []), LEVELS.find(l => l.sandbox)!.fixed.map(p => p.id));
 S.placed = S.placedBy[L().id] || []; refresh(); resize(); requestAnimationFrame(frame);
 /* a shared level link (#l=...) opens the level; the fragment is then removed so a reload doesn't ask again */
 function checkLink() { if (isLevelLink(location.hash)) { const h = location.hash; history.replaceState(null, '', location.pathname + location.search); openSharedLink(host, h); } }
