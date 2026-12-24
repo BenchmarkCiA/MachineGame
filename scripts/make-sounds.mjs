@@ -3,6 +3,8 @@
 // Deterministic (seeded noise), so re-running gives byte-identical files. Tweak a recipe here,
 // re-run, listen in the game. Nothing is sampled or downloaded: every sound is ours.
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const SR = 22050;
 const OUT = new URL('../public/sounds/', import.meta.url);
@@ -160,3 +162,11 @@ loopTrack('music-sandbox', {
   melody: [[0, 0, 71, 2], [0, 2, 74, 2], [1, 0, 71, 1], [1, 1, 69, 1], [1, 2, 67, 2], [2, 0, 64, 2], [2, 2, 67, 2], [3, 0, 66, 2], [3, 2, 69, 2],
     [4, 0, 74, 2], [4, 2, 76, 1], [4, 3, 74, 1], [5, 0, 71, 2], [5, 2, 67, 2], [6, 0, 69, 1], [6, 1, 71, 1], [6, 2, 72, 2], [7, 0, 69, 3]],
 });
+
+/* ---------- small copies of the music ---------- */
+// Ogg Vorbis keeps the exact length, so the loops stay seamless (MP3 would add a gap).
+for (const n of ['music-levels', 'music-sandbox']) {
+  const f = x => fileURLToPath(new URL(n + x, OUT));
+  try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f('.wav'), '-c:a', 'libvorbis', '-q:a', '3', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', f('.ogg')]); console.log(n + '.ogg written'); }
+  catch (e) { console.warn('ffmpeg with libvorbis is needed for ' + n + '.ogg; the old file is kept.'); }
+}

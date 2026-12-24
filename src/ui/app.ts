@@ -335,7 +335,7 @@ function frame(now) {
     S.acc += Math.min(100, now - S.last) * S.speed; S.last = now;
     let n = 0; while (S.acc >= 1000 / 60 && n < 8) { S.sim.step(); trailRec?.record(S.sim); S.acc -= 1000 / 60; n++; }
     for (const s of S.sim.sounds) playSound(s); S.sim.sounds.length = 0;
-    if (S.sim.won && !S.winShown && S.sim.t - S.sim.wonAt > 40) showWin();
+    if (S.sim.won && !S.winShown && S.sim.t - S.sim.wonAt > 85) showWin(); // let the confetti fly first
     // a recording ends 2.5 s after the win (so the confetti is in it), or after 30 s
     if (recording && ((S.sim.won && S.sim.t - S.sim.wonAt > 150) || now - recStart > 30000)) finishRecording();
   }

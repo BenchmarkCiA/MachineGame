@@ -115,3 +115,6 @@ Phase 2 of the roadmap replaces the canvas drawing with PixiJS and real illustra
 ## Learning from the last attempt
 - Trail: after a run stops, the board keeps faint dots where each ball went (`src/sim/trail.ts`, up to 12 balls), a dot every two steps so wider gaps mean faster, and a ring where it was last. It is replaced by the next run and cleared on a level change or "נקה". The recorder only reads the simulation; `tests/trail.test.ts` checks that recording changes nothing.
 - Hints come in three steps per level (`src/levels/hints.ts`): a wide off-centre circle, then a small circle on the spot with the part named, then the full solution. The bulb button shows how many were used; changing level starts over.
+- Win: the dialog waits 85 steps after the win, sits near the top and does not blur the board, so the confetti shows.
+- Link preview: `public/share.jpg` (1200x630, composed from the game's own drawings), the `og:` tags in `index.html`, `favicon.svg` and `icon-180.png`. Shared level links show the same picture: the level is in the fragment, which servers never see.
+- Music plays from Ogg (70 KB each, exact length, seamless), with the WAV as a fallback. `npm run sounds` writes both; the Ogg step needs ffmpeg.

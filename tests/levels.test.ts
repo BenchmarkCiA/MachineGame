@@ -22,6 +22,9 @@ describe('levels', () => {
       it('empty board fails', () => expect(runLevel(L, []).won).toBe(false));
       it('stored solution wins', () => expect(runLevel(L, L.sol).won).toBe(true));
       it('solution does not overlap anything', () => expect(overlapping(L, L.sol)).toEqual([]));
+      it('the player cannot score with a ball of their own', () => {
+        if (!L.goal.ids) for (const k of L.goal.kinds) expect(L.inv[k as PartType] || 0, k + ' is both the goal and in the tray').toBe(0);
+      });
       it('solution fits the inventory', () => {
         const cnt: Record<string, number> = {};
         for (const p of L.sol) cnt[p.type] = (cnt[p.type] || 0) + 1;

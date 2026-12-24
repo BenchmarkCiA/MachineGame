@@ -26,7 +26,8 @@ function syncMusic() {
   if (music && musicKind === wanted) { music.volume(vol.music); if (!music.playing()) music.play(); return; }
   const old = music;
   if (old) { old.fade(old.volume(), 0, 600); setTimeout(() => old.unload(), 700); }
-  music = new Howl({ src: [BASE + 'music-' + wanted + '.wav'], loop: true, volume: 0 });
+  music = new Howl({ src: ['.ogg', '.wav'].map(x => BASE + 'music-' + wanted + x), // Ogg is a tenth of the size; WAV for browsers without it (older Safari)
+    loop: true, volume: 0 });
   musicKind = wanted; music.play(); music.fade(0, vol.music, 900);
 }
 

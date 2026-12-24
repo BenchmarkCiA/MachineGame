@@ -41,3 +41,10 @@ Pure physics felt unfair or unreliable in several places. Each fix below came fr
 - **The sandbox is a favourite.** It should grow: several saved machines, thumbnails, sharing, GIF capture.
 - Shareable with others, history saved (code history in git, player progress, versioned levels), more challenges, and much better graphics.
 - Ideas still open, inspired by the original's cover: cat and mouse with behaviours, a fish bowl, pulleys, a bucket that fills, candle, fuse, rocket and dynamite, and generator/motor parts.
+
+## Levels 4 and 6 redesigned (2026-12-25, owner asked to ease the hard levels)
+- **Level 6 had a loophole:** the player was given a ball and any ball counted, so dropping it straight into the basket won (62 spots on a 20 px grid) without the seesaw. The red ball is now fixed and is the goal (`goal.ids`), and the player gets only the seesaw. `tests/levels.test.ts` now checks every level for this ("cannot score with a ball of their own").
+- **Level 6** needed two parts within a few pixels of each other. The ball starts higher, the basket is lower, and a back wall returns long shots: 55 winning spots on a 10 px grid (it was 20 for the seesaw and 7 for the ball), mostly without rotating.
+- **Level 4** won at one angle only. A lower basket and a back wall make three angles win (0, 15 up and 15 down), so the untouched glove can win too. CI findability 0.1% → 0.6%.
+- **Levels 11, 14 and 15 stay.** Their low CI score came from the metric: it counts every rotation and flip over the whole board, and moves one gear while the others stay. Up close, the scissors win at every angle over 81 spots and the lens at five angles over 89.
+- The golden traces lock the mechanics, not the levels: redesigned levels keep their recorded version in `tests/golden/levels/`.
