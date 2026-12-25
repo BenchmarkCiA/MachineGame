@@ -1,5 +1,7 @@
 # CLAUDE.md: תקן את המכונה (Fix the Machine; code name Kontraptzia)
 
+**Before any work, read `PROGRESS.md`** (current state, what is open, recent decisions). Keep it up to date yourself: see "Progress log" below.
+
 You are picking up a project that started as a prototype in a claude.ai chat. You have **no access to that chat**. Everything that matters from it is written down in this file and in `docs/`. Read all of `docs/` before changing code.
 
 ## What this is
@@ -33,7 +35,7 @@ Commands (repo root): `npm run dev`, `npm run typecheck`, `npm test` (fast, seco
 
 ## Where we're going
 
-Follow `docs/ROADMAP.md` phase by phase. Phase 1 (TypeScript and Vite, CI, automatic deploys, no change in behaviour) is done and accepted by the owner. Next is phase 2. Hosting choices and their reasons are in `docs/HOSTING.md`.
+Follow `docs/ROADMAP.md` phase by phase. `PROGRESS.md` says which phase is current. Hosting choices and their reasons are in `docs/HOSTING.md`.
 
 ## Non-negotiable rules
 
@@ -55,6 +57,16 @@ Follow `docs/ROADMAP.md` phase by phase. Phase 1 (TypeScript and Vite, CI, autom
 - Link record: `{ id, type: 'rope' | 'belt' | 'cable', a: partId, b: partId }`.
 - Fixed level parts are locked. Placed parts come from the level's inventory (`inv`).
 - Hebrew UI strings are written directly in the UI. Plan i18n when you move to TypeScript, but Hebrew stays the default.
+
+## Progress log
+
+`PROGRESS.md` in the project root is the running log, in Hebrew so the owner can read it. This is a standing request from the owner; do not wait to be asked.
+
+- **Read it first**, before starting or continuing any work.
+- **Update it** after every finished task, every bug fix and every technical decision, and before a session ends. If it is missing, create it.
+- Put the update in the same commit as the work it describes.
+- Refresh "איפה אנחנו עכשיו" (date, version, tests, phase, what we are waiting for), tick or add items under "פתוח", add lasting decisions with a pointer to the full reasoning in `docs/`, and add a short entry under today's date, newest first.
+- Say plainly what was not checked. Keep entries to a line or two, and never put secrets or personal details in it: the repository is public.
 
 ## How to work
 
