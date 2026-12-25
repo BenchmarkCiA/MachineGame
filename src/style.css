@@ -170,11 +170,11 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
   .wrap{max-width:1300px}
   header{flex-wrap:nowrap;gap:12px;margin-bottom:8px}
   .logo{font-size:24px;white-space:nowrap}.logo svg{width:28px;height:28px}
-  .levels{flex-wrap:nowrap;gap:4px;overflow-x:auto;padding:7px 4px 5px;min-width:0}
-  .lv{flex:none;width:31px;height:31px;font-size:13px}
+  .levels{flex-wrap:nowrap;gap:3px;overflow-x:auto;padding:7px 4px 5px;min-width:0}
+  .lv{flex:none;width:30px;height:30px;font-size:13px}
   .sp{flex:1 0 0}
   .tools{flex:none;flex-wrap:nowrap;gap:6px}
-  .btn{height:40px;min-width:40px;padding:0 10px}
+  .btn{height:40px;min-width:38px;padding:0 7px}
   .btn .t{display:none}.btn.play .t,#rec.recording .t{display:inline}
   .btn.play{min-width:104px}
   .goal{padding:6px 16px;margin-bottom:6px}
