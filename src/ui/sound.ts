@@ -10,7 +10,9 @@ type Volumes = { sfx: number; music: number };
 
 // Old saves had a single on/off switch ("sound"); off means both volumes start at zero.
 const legacyOn = store.get('sound', true);
-let vol: Volumes = store.get<Volumes>('volume', legacyOn ? { sfx: 0.8, music: 0.35 } : { sfx: 0, music: 0 });
+const DEFAULT: Volumes = { sfx: 0.8, music: 0.35 };
+let vol: Volumes = store.get<Volumes>('volume', legacyOn ? { ...DEFAULT } : { sfx: 0, music: 0 });
+let lastVol: Volumes = store.get<Volumes>('volumeBefore', { ...DEFAULT });
 
 const sfx = new Map<string, Howl>();
 function effect(name: string) {
@@ -22,8 +24,8 @@ function effect(name: string) {
 let unlocked = false, wanted: 'levels' | 'sandbox' | null = null, music: Howl | null = null, musicKind: string | null = null;
 
 function syncMusic() {
-  if (!unlocked || !wanted || vol.music <= 0) { if (music) music.pause(); return; }
-  if (music && musicKind === wanted) { music.volume(vol.music); if (!music.playing()) music.play(); return; }
+  if (!unlocked || !wanted || vol.music <= 0) { if (music) { music.mute(true); music.pause(); } return; }
+  if (music && musicKind === wanted) { music.mute(false); music.volume(vol.music); if (!music.playing()) music.play(); return; }
   const old = music;
   if (old) { old.fade(old.volume(), 0, 600); setTimeout(() => old.unload(), 700); }
   music = new Howl({ src: ['.ogg', '.wav'].map(x => BASE + 'music-' + wanted + x), // Ogg is a tenth of the size; WAV for browsers without it (older Safari)
@@ -47,6 +49,15 @@ export function setVolumes(v: Partial<Volumes>) {
   vol = { ...vol, ...v }; store.set('volume', vol);
   syncMusic();
 }
+/** Mute or unmute one of the two; unmuting brings back the volume it had. */
+export function toggleMute(k: keyof Volumes) { setMuted(k, vol[k] > 0); }
+function setMuted(k: keyof Volumes, off: boolean) {
+  if (off === (vol[k] <= 0)) return;
+  if (off) { lastVol = { ...lastVol, [k]: vol[k] }; store.set('volumeBefore', lastVol); setVolumes({ [k]: 0 }); }
+  else setVolumes({ [k]: lastVol[k] || DEFAULT[k] });
+}
+/** One tap for silence; the next brings everything back. */
+export function toggleMuteAll() { const off = !isMuted(); setMuted('sfx', off); setMuted('music', off); }
 export function isMuted() { return vol.sfx <= 0 && vol.music <= 0; }
 
 function play(name: string, volume = 1, rate = 1) {

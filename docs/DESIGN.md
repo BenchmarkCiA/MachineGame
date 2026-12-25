@@ -118,3 +118,4 @@ Phase 2 of the roadmap replaces the canvas drawing with PixiJS and real illustra
 - Win: the dialog waits 85 steps after the win, sits near the top and does not blur the board, so the confetti shows.
 - Link preview: `public/share.jpg` (1200x630, composed from the game's own drawings), the `og:` tags in `index.html`, `favicon.svg` and `icon-180.png`. Shared level links show the same picture: the level is in the fragment, which servers never see.
 - Music plays from Ogg (70 KB each, exact length, seamless), with the WAV as a fallback. `npm run sounds` writes both; the Ogg step needs ffmpeg.
+- Sound panel: "השתק הכול", and per row a mute button, a slider and the percentage. Muting remembers the volume it had. The sliders run left (quiet) to right (loud) even in the RTL page: the mirrored one made dragging left louder, and the owner could not silence the music.

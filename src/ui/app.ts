@@ -16,7 +16,7 @@ import { createCanvasRenderer } from '../render/canvas';
 import { createPixiRenderer, webglAvailable } from '../render/pixi';
 import { art } from '../render/draw';
 import type { View } from '../render/view';
-import { getVolumes, isMuted, playSound, setMusic, setVolumes, unlock } from './sound';
+import { getVolumes, isMuted, playSound, setMusic, setVolumes, toggleMute, toggleMuteAll, unlock } from './sound';
 import { getMotionPref, setMotionPref, type MotionPref } from '../render/motion';
 import { store } from './storage';
 
@@ -492,17 +492,32 @@ $('hint').addEventListener('click', () => {
 });
 /* volume panel: effects and music */
 const volp = document.createElement('div'); volp.className = 'volp'; volp.hidden = true;
-volp.innerHTML = '<label>צלילים <input type="range" min="0" max="100" step="5" id="vsfx" aria-label="עוצמת הצלילים"></label><label>מוזיקה <input type="range" min="0" max="100" step="5" id="vmus" aria-label="עוצמת המוזיקה"></label>'
+const volRow = (k: string, name: string) => `<div class="vrow"><button class="btn vmute" id="v${k}m" type="button"></button><label for="v${k}">${name}</label><input type="range" dir="ltr" min="0" max="100" step="5" id="v${k}"><output id="v${k}o"></output></div>`;
+volp.innerHTML = '<button class="btn" id="vall" type="button"></button>' + volRow('mus', 'מוזיקה') + volRow('sfx', 'צלילים')
   + '<label>תנועה <select id="vmot" aria-label="כמות התנועה והאפקטים"><option value="auto">לפי המכשיר</option><option value="full">מלאה</option><option value="reduced">מופחתת</option></select></label>';
 $('snd').parentElement!.appendChild(volp);
 const vsfx = volp.querySelector('#vsfx') as HTMLInputElement, vmus = volp.querySelector('#vmus') as HTMLInputElement;
 const vmot = volp.querySelector('#vmot') as HTMLSelectElement;
-const showVol = () => { const v = getVolumes(); vsfx.value = String(Math.round(v.sfx * 100)); vmus.value = String(Math.round(v.music * 100)); vmot.value = getMotionPref(); };
+const icon = (on: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true">${on ? ICON.sndOn : ICON.sndOff}</svg>`;
+const showVol = () => {
+  const v = getVolumes();
+  for (const [k, input, name, val] of [['mus', vmus, 'המוזיקה', v.music], ['sfx', vsfx, 'הצלילים', v.sfx]] as const) {
+    const on = val > 0, pct = Math.round(val * 100), btn = $('v' + k + 'm');
+    input.value = String(pct); $('v' + k + 'o').textContent = on ? pct + '%' : 'כבוי';
+    btn.innerHTML = icon(on); btn.title = (on ? 'השתק את ' : 'הפעל את ') + name; btn.setAttribute('aria-label', btn.title); btn.classList.toggle('off', !on);
+  }
+  $('vall').innerHTML = icon(!isMuted()) + `<span>${isMuted() ? 'הפעל הכול' : 'השתק הכול'}</span>`;
+  vmot.value = getMotionPref();
+};
+const volChanged = () => { showVol(); buildHeader(); };
+$('vall').addEventListener('click', () => { toggleMuteAll(); volChanged(); });
+$('vmusm').addEventListener('click', () => { toggleMute('music'); volChanged(); });
+$('vsfxm').addEventListener('click', () => { toggleMute('sfx'); volChanged(); playSound({ k: 'place' }); });
 vmot.addEventListener('change', () => { setMotionPref(vmot.value as MotionPref); store.set('motion', vmot.value); });
 setMotionPref(store.get<MotionPref>('motion', 'auto'));
-vsfx.addEventListener('input', () => { setVolumes({ sfx: +vsfx.value / 100 }); buildHeader(); });
+vsfx.addEventListener('input', () => { setVolumes({ sfx: +vsfx.value / 100 }); volChanged(); });
 vsfx.addEventListener('change', () => playSound({ k: 'place' }));
-vmus.addEventListener('input', () => { setVolumes({ music: +vmus.value / 100 }); buildHeader(); });
+vmus.addEventListener('input', () => { setVolumes({ music: +vmus.value / 100 }); volChanged(); });
 $('snd').setAttribute('aria-expanded', 'false'); $('snd').title = 'צליל ותנועה'; $('snd').setAttribute('aria-label', 'צליל ותנועה');
 $('snd').addEventListener('click', e => { e.stopPropagation(); unlock(); volp.hidden = !volp.hidden; $('snd').setAttribute('aria-expanded', String(!volp.hidden)); if (!volp.hidden) showVol(); });
 document.addEventListener('pointerdown', e => { if (!volp.hidden && !volp.contains(e.target as Node) && !$('snd').contains(e.target as Node)) { volp.hidden = true; $('snd').setAttribute('aria-expanded', 'false'); } });

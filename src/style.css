@@ -96,10 +96,14 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-botto
 @media(prefers-reduced-motion:reduce){.art-toy .card:not(.empty):active canvas{animation:none}}
 /* volume panel (sound button) */
 .tools{position:relative}
-.volp{position:absolute;top:52px;left:0;z-index:20;display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:220px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.volp{position:absolute;top:52px;left:0;z-index:20;display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:290px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 .volp[hidden]{display:none}
 .volp label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:500}
-.volp input[type=range]{width:130px;accent-color:#187A70}
+.volp input[type=range]{width:110px;flex:1 1 60px;min-width:60px;accent-color:#187A70}
+.vrow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.vrow label{flex:none;width:52px}.vrow output{flex:none;width:40px;text-align:end;font-size:13px;color:var(--mute)}
+.volp .vmute{flex:none;width:40px;min-width:40px;height:36px;padding:0}.volp .vmute.off{background:#3E4450;color:#fff}
+.volp #vall{width:100%;height:40px;flex:none}
 .art-toy .volp{border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
 /* accessibility */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
